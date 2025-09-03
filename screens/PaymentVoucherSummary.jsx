@@ -2,8 +2,8 @@
 
 import AnimatedSidePanel from "@/components/AnimatedSidePanel"
 import BusinessDatePicker from "@/components/BusinessDatePicker"
-import SideMenu from "@/components/SideMenu"
 import SearchInput from "@/components/search-input"
+import SideMenu from "@/components/SideMenu"
 import { Ionicons, MaterialIcons } from "@expo/vector-icons"
 import axios from "axios"
 import * as ScreenOrientation from "expo-screen-orientation"
@@ -20,6 +20,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 import { useAuth } from "../context/AuthContext"
 
 const PaymentVoucherSummary = () => {
@@ -35,6 +36,7 @@ const PaymentVoucherSummary = () => {
   const [expandedRows, setExpandedRows] = useState({})
   const [subGridData, setSubGridData] = useState({})
   const [subGridLoading, setSubGridLoading] = useState({})
+  const { apiBaseUrl } = useAuth()
 
   useEffect(() => {
     const lockOrientation = async () => {
@@ -65,8 +67,9 @@ const PaymentVoucherSummary = () => {
     try {
       const fromDateStr = formatDateForApi(fromDate)
       const toDateStr = formatDateForApi(toDate)
+if (!apiBaseUrl) return
 
-      const url = `https://olm.genevathread.com/MasterApi/GetPaymentVoucherSummary?FromDate=${fromDateStr}&ToDate=${toDateStr}`
+      const url = `${apiBaseUrl}/GetPaymentVoucherSummary?FromDate=${fromDateStr}&ToDate=${toDateStr}`
 
       const response = await axios.get(url)
 
@@ -220,6 +223,8 @@ const PaymentVoucherSummary = () => {
   }, [voucherData, searchQuery])
 
   return (
+<SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -390,6 +395,7 @@ const PaymentVoucherSummary = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
@@ -435,10 +441,12 @@ const styles = StyleSheet.create({
     width: 240,
     marginLeft: 10,
   },
-  mainContent: {
-    flex: 1,
-    position: "relative",
-  },
+ mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
   contentArea: {
     flex: 1,
     paddingHorizontal: 10,

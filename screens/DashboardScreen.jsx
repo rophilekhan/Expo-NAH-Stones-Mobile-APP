@@ -144,6 +144,7 @@ const DashboardScreen = ({ username }) => {
   const [logoutModalVisible, setLogoutModalVisible] = useState(false)
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false)
   const { logout } = useAuth()
+  const { apiBaseUrl } = useAuth()
 
   // State for API data
   const [salesData, setSalesData] = useState(null)
@@ -172,50 +173,71 @@ const DashboardScreen = ({ username }) => {
   }, [])
 
   // Fetch data from APIs
-  useEffect(() => {
-    const fetchData = async () => {
-      setIsLoading(true)
-      try {
-        // Fetch sales data
-        const salesResponse = await axios.get("https://olm.genevathread.com/masterApi/GetSalesData")
-        setSalesData(salesResponse.data)
-        // Fetch purchases data
-        const purchasesResponse = await axios.get("https://olm.genevathread.com/masterApi/GetPurchasesData")
-        setPurchasesData(purchasesResponse.data)
-        // Fetch expenses data
-        const expensesResponse = await axios.get("https://olm.genevathread.com/masterApi/GetExpensesData")
-        setExpensesData(expensesResponse.data)
-        // Fetch petty cash data
-        const pettyCashResponse = await axios.get("https://olm.genevathread.com/masterApi/GetPettyCashData")
-        setPettyCashData(pettyCashResponse.data)
 
-        // Fetch sales chart data
-        const salesChartResponse = await axios.get("https://olm.genevathread.com/masterApi/GetSalesChartData")
-        if (Array.isArray(salesChartResponse.data)) {
-          const formattedSalesChartData = salesChartResponse.data.map((item) => ({
-            label: getMonthName(item.Month),
-            value: item.TotalSales,
-          }))
-          setSalesChartData(formattedSalesChartData)
-        }
+useEffect(() => {
+  // const { apiBaseUrl } = useAuth() // 🔑 get apiBaseUrl from auth
 
-        // Fetch monthly sales data
-        const monthlySalesResponse = await axios.get("https://olm.genevathread.com/masterApi/GetMonthlySalesData")
-        if (Array.isArray(monthlySalesResponse.data)) {
-          const formattedMonthlySalesData = monthlySalesResponse.data.map((item) => ({
-            label: getMonthName(item.Month),
-            value: item.TotalSales,
-          }))
-          setMonthlySalesData(formattedMonthlySalesData)
-        }
-      } catch (error) {
-        console.error("Error fetching dashboard data:", error)
-      } finally {
-        setIsLoading(false)
-      }
+  const fetchData = async () => {
+    if (!apiBaseUrl) {
+      console.log("API base URL not set yet")
+      return
     }
-    fetchData()
-  }, [])
+
+    setIsLoading(true)
+    try {
+      console.log("Fetching data using:", apiBaseUrl)
+
+      // Sales Data
+      const salesResponse = await axios.get(`${apiBaseUrl}/GetSalesData`)
+      setSalesData(salesResponse.data)
+      // console.log("Sales data:", salesResponse.data)
+
+      // Purchases Data
+      const purchasesResponse = await axios.get(`${apiBaseUrl}/GetPurchasesData`)
+      setPurchasesData(purchasesResponse.data)
+      // console.log("Purchases data:", purchasesResponse.data)
+
+      // Expenses Data
+      const expensesResponse = await axios.get(`${apiBaseUrl}/GetExpensesData`)
+      setExpensesData(expensesResponse.data)
+      // console.log("Expenses data:", expensesResponse.data)
+
+      // Petty Cash Data
+      const pettyCashResponse = await axios.get(`${apiBaseUrl}/GetPettyCashData`)
+      setPettyCashData(pettyCashResponse.data)
+      // console.log("Petty cash data:", pettyCashResponse.data)
+
+      // Sales Chart Data
+      const salesChartResponse = await axios.get(`${apiBaseUrl}/GetSalesChartData`)
+      if (Array.isArray(salesChartResponse.data)) {
+        const formatted = salesChartResponse.data.map((item) => ({
+          label: getMonthName(item.Month),
+          value: item.TotalSales,
+        }))
+        setSalesChartData(formatted)
+        // console.log("Sales chart data:", formatted)
+      }
+
+      // Monthly Sales Data
+      const monthlySalesResponse = await axios.get(`${apiBaseUrl}/GetMonthlySalesData`)
+      if (Array.isArray(monthlySalesResponse.data)) {
+        const formatted = monthlySalesResponse.data.map((item) => ({
+          label: getMonthName(item.Month),
+          value: item.TotalSales,
+        }))
+        setMonthlySalesData(formatted)
+        // console.log("Monthly sales data:", formatted)
+      }
+    } catch (error) {
+      console.error("Error fetching dashboard data:", error)
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  fetchData()
+}, [])
+
 
   // Helper function to get month name from month number
   const getMonthName = (monthNumber) => {
@@ -365,6 +387,7 @@ const DashboardScreen = ({ username }) => {
   }
 
   return (
+    
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerContent}>
@@ -412,6 +435,9 @@ const DashboardScreen = ({ username }) => {
         </View>
         <MovementLineChart data={salesChartData} title="Recent Movement" />
         <MonthlyBarChart data={monthlySalesData} title="Monthly Sales" totalSales={totalSales} />
+        <View style={{height:90}}></View>
+
+
       </ScrollView>
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
       <ConfirmationModal
@@ -423,6 +449,7 @@ const DashboardScreen = ({ username }) => {
         onCancel={cancelLogout}
         icon="log-out-outline"
       />
+
     </View>
   )
 }
@@ -463,13 +490,13 @@ const styles = StyleSheet.create({
   },
   content: {
     flex: 1,
-    padding: responsiveSize(20),
+    padding: responsiveSize(15),
   },
   chartContainer: {
     backgroundColor: "white",
     borderRadius: responsiveSize(15),
-    padding: responsiveSize(15),
-    marginBottom: responsiveSize(20),
+    padding: responsiveSize(20),
+    marginBottom: responsiveSize(25),
     shadowColor: "#000",
     shadowOffset: { width: 0, height: responsiveSize(2) },
     shadowOpacity: 0.1,
@@ -479,10 +506,10 @@ const styles = StyleSheet.create({
   chartTitle: {
     fontSize: responsiveFontSize(16),
     color: "#666",
-    marginBottom: responsiveSize(15),
+    marginBottom: responsiveSize(10),
   },
   chartContent: {
-    height: responsiveSize(200),
+    height: responsiveSize(230),
     marginBottom: responsiveSize(10),
   },
   loadingContainer: {
@@ -579,7 +606,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   statAmount: {
-    fontSize: responsiveFontSize(18),
+    fontSize: responsiveFontSize(16),
     fontWeight: "bold",
     color: "#111",
     marginBottom: responsiveSize(10),
@@ -589,9 +616,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   statPercentage: {
-    fontSize: responsiveFontSize(12),
+    fontSize: responsiveFontSize(10),
     fontWeight: "500",
-    marginRight: responsiveSize(5),
+    marginRight: responsiveSize(3),
   },
   statUp: {
     color: "#4CAF50",
@@ -603,13 +630,13 @@ const styles = StyleSheet.create({
     color: "#8E9AAB",
   },
   statPeriod: {
-    fontSize: responsiveFontSize(12),
+    fontSize: responsiveFontSize(10),
     color: "#8E9AAB",
   },
   barValue: {
     fontSize: responsiveFontSize(10),
     color: "#333",
-    marginBottom: responsiveSize(6),
+    marginBottom: responsiveSize(3),
     fontWeight: "500",
   },
 })

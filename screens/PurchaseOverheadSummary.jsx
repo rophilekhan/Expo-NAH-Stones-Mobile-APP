@@ -19,6 +19,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 import { useAuth } from "../context/AuthContext"
 
 const PurchaseOverheadSummary = () => {
@@ -34,10 +35,11 @@ const PurchaseOverheadSummary = () => {
   const [screenWidth, setScreenWidth] = useState(Dimensions.get("window").width)
   const { selectedStone } = useAuth()
   const [expandedRows, setExpandedRows] = useState({})
+const { apiBaseUrl } = useAuth()
   const [subGridData, setSubGridData] = useState({})
   const [subGridLoading, setSubGridLoading] = useState({})
 
-  const API_BASE_URL = "https://olm.genevathread.com/MasterApi"
+  const API_BASE_URL = apiBaseUrl
 
   useEffect(() => {
     const updateDimensions = () => {
@@ -190,6 +192,8 @@ const PurchaseOverheadSummary = () => {
   }, [overheadData, searchQuery])
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+    
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -218,7 +222,8 @@ const PurchaseOverheadSummary = () => {
               <BusinessDatePicker label="To Date:" value={toDate} onChange={setToDate} minDate={fromDate} />
               <CustomDropdown
                 label="Purchase No:"
-                apiEndpoint="https://olm.genevathread.com/MasterApi/GetPurchaseNoListNew"
+                apiEndpoint={apiBaseUrl ? `${apiBaseUrl}/GetPurchaseNoListNew` : null} 
+                // apiEndpoint="https://olm.genevathread.com/MasterApi/GetPurchaseNoListNew"
                 onSelect={(id) => setSelectedPurchaseNoId(id)}
                 selectedValue={selectedPurchaseNoId}
                 displayKey="Name"
@@ -384,6 +389,7 @@ const PurchaseOverheadSummary = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
@@ -429,10 +435,12 @@ const styles = StyleSheet.create({
     width: 240,
     marginLeft: 10,
   },
-  mainContent: {
-    flex: 1,
-    position: "relative",
-  },
+ mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
   contentArea: {
     flex: 1,
     paddingHorizontal: 10,

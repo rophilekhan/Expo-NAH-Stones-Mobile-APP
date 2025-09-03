@@ -2,6 +2,7 @@
 
 import SearchInput from "@/components/search-input"; // Import SearchInput
 import SideMenu from "@/components/SideMenu";
+import { useAuth } from "@/context/AuthContext";
 import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
 import * as ScreenOrientation from "expo-screen-orientation";
@@ -17,7 +18,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
-const API_BASE_URL = "https://olm.genevathread.com/MasterApi"
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const ChartOfAccounts = () => {
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false)
@@ -26,6 +27,8 @@ const ChartOfAccounts = () => {
   const [accountsData, setAccountsData] = useState([])
   const [error, setError] = useState(null)
   const [searchQuery, setSearchQuery] = useState("") // New search state
+  const { apiBaseUrl } = useAuth()
+  const API_BASE_URL = apiBaseUrl
 
   // Force landscape orientation when component mounts
   useEffect(() => {
@@ -206,6 +209,8 @@ const ChartOfAccounts = () => {
   }
 
   return (
+<SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -247,6 +252,7 @@ const ChartOfAccounts = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 

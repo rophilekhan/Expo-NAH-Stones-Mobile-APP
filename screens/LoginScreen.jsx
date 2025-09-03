@@ -35,11 +35,11 @@ const LoginScreen = () => {
   const [toastType, setToastType] = useState("success");
   const [showModal, setShowModal] = useState(false);
   const [errors, setErrors] = useState({});
-
+const { apiBaseUrl } = useAuth()
   const route = useRoute();
   const navigation = useNavigation();
   const { login } = useAuth();
-  const selectedStone = route.params?.stone || "Onyx";
+  const { selectedStone } = useAuth()
 
   const validateInputs = () => {
     const newErrors = {};
@@ -61,69 +61,93 @@ const LoginScreen = () => {
   };
 
   const confirmLogin = async () => {
-    setShowModal(false);
-    setIsLoading(true);
-    setErrors({});
+  setShowModal(false)
+  setIsLoading(true)
+  setErrors({})
 
-    try {
-      const apiUrl = `https://olm.genevathread.com/MasterApi/AuthenticateUser?Username=${encodeURIComponent(email)}&Password=${encodeURIComponent(password)}`;
-      const response = await fetch(apiUrl, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
-      });
-
-      let responseData;
-      const contentType = response.headers.get("content-type");
-      if (contentType && contentType.includes("application/json")) {
-        responseData = await response.json();
-      } else {
-        responseData = await response.text();
-      }
-
-      const isSuccess =
-        typeof responseData === "object"
-          ? responseData.success !== false && responseData.status !== "error"
-          : responseData &&
-            !responseData.toLowerCase().includes("error") &&
-            !responseData.toLowerCase().includes("failed");
-
-      if (isSuccess) {
-        const mockToken = `token-${selectedStone.toLowerCase()}-${Date.now()}`;
-        await AsyncStorage.setItem("userToken", mockToken);
-        await AsyncStorage.setItem("username", selectedStone);
-
-        login(mockToken, selectedStone);
-
-        setToastMessage("Login successful! Welcome back.");
-        setToastType("success");
-        setShowToast(true);
-
-        setTimeout(() => {
-          navigation.navigate("MainTabs", { username: selectedStone });
-        }, 1500);
-      } else {
-        const errorMessage =
-          typeof responseData === "object"
-            ? responseData.message || responseData.error || "Invalid credentials"
-            : responseData || "Login failed. Try again.";
-        throw new Error(errorMessage);
-      }
-    } catch (error) {
-      let message = "Something went wrong. Please try again.";
-      if (error.message.includes("Network request failed")) message = "Cannot reach server. Check your internet.";
-      else if (error.message.includes("timeout")) message = "Request timeout. Try again later.";
-      else if (error.message) message = error.message;
-
-      setToastMessage(message);
-      setToastType("error");
-      setShowToast(true);
-    } finally {
-      setIsLoading(false);
+  try {
+    if (!apiBaseUrl) {
+      console.warn("API base URL is missing.")
+      return
     }
-  };
+
+    const apiUrl = `${apiBaseUrl}/AuthenticateUser?Username=${encodeURIComponent(email)}&Password=${encodeURIComponent(password)}`
+    console.log("🔗 API URL:", apiUrl)
+    console.log("🪨 Selected Stone:", selectedStone)
+
+    const response = await fetch(apiUrl, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+    })
+
+    console.log("📡 Response status:", response.status)
+    // console.log("📄 Response headers:", response.headers)
+
+    let responseData
+    const contentType = response.headers.get("content-type")
+    if (contentType && contentType.includes("application/json")) {
+      responseData = await response.json()
+      console.log("✅ Parsed JSON response:", responseData)
+    } else {
+      responseData = await response.text()
+      console.log("📄 Raw text response:", responseData)
+    }
+
+    const isSuccess =
+      typeof responseData === "object"
+        ? responseData.success !== false && responseData.status !== "error"
+        : responseData &&
+          !responseData.toLowerCase().includes("error") &&
+          !responseData.toLowerCase().includes("failed")
+
+    // console.log("🧠 Login success evaluation:", isSuccess)
+
+    if (isSuccess) {
+      const mockToken = `token-${selectedStone.toLowerCase()}-${Date.now()}`
+      console.log("🔐 Mock Token:", mockToken)
+
+      await AsyncStorage.setItem("userToken", mockToken)
+      await AsyncStorage.setItem("username", selectedStone)
+
+      login(mockToken, selectedStone)
+
+      setToastMessage("Login successful! Welcome back.")
+      setToastType("success")
+      setShowToast(true)
+
+      setTimeout(() => {
+        // console.log("🧭 Navigating to MainTabs...")
+        navigation.navigate("MainTabs", { username: selectedStone })
+      }, 1500)
+    } else {
+      const errorMessage =
+        typeof responseData === "object"
+          ? responseData.message || responseData.error || "Invalid credentials"
+          : responseData || "Login failed. Try again."
+      console.error("❌ Login failed:", errorMessage)
+      throw new Error(errorMessage)
+    }
+  } catch (error) {
+    let message = "Something went wrong. Please try again."
+    if (error.message.includes("Network request failed"))
+      message = "Cannot reach server. Check your internet."
+    else if (error.message.includes("timeout"))
+      message = "Request timeout. Try again later."
+    else if (error.message) message = error.message
+
+    console.error("🚨 Error:", message)
+    setToastMessage(message)
+    setToastType("error")
+    setShowToast(true)
+  } finally {
+    setIsLoading(false)
+    console.log("🔚 Login process finished.")
+  }
+}
+
 
   const clearError = (field) => {
     if (errors[field]) {
@@ -136,6 +160,7 @@ const LoginScreen = () => {
   };
 
   return (
+    
     <KeyboardAvoidingView
       behavior={Platform.OS === "ios" ? "padding" : "height"}
       style={styles.keyboardAvoidingView}
@@ -373,5 +398,6 @@ const styles = StyleSheet.create({
     fontWeight: "500",
   },
 });
+
 
 export default LoginScreen;

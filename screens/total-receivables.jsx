@@ -1,8 +1,8 @@
 "use client"
 
 import SearchInput from "@/components/search-input"; // Import SearchInput
-import SideMenu from "@/components/SideMenu"
-import { Ionicons } from "@expo/vector-icons"
+import SideMenu from "@/components/SideMenu";
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react"; // Import useMemo
 import {
   ActivityIndicator,
@@ -14,8 +14,9 @@ import {
   Text,
   TouchableOpacity,
   View,
-} from "react-native"
-import { useAuth } from "../context/AuthContext"
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "../context/AuthContext";
 
 const TotalReceivables = () => {
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false)
@@ -24,8 +25,9 @@ const TotalReceivables = () => {
   const [screenWidth, setScreenWidth] = useState(Dimensions.get("window").width)
   const { selectedStone } = useAuth()
   const [searchQuery, setSearchQuery] = useState("") // New search state
+  const { apiBaseUrl } = useAuth()
 
-  const API_BASE_URL = "https://olm.genevathread.com/MasterApi"
+  const API_BASE_URL = apiBaseUrl
 
   useEffect(() => {
     const updateDimensions = () => {
@@ -102,6 +104,8 @@ const TotalReceivables = () => {
   }, [salesData, searchQuery])
 
   return (
+<SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -168,6 +172,7 @@ const TotalReceivables = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 

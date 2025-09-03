@@ -17,6 +17,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 
 const PartnershipSummary = () => {
@@ -30,6 +31,7 @@ const PartnershipSummary = () => {
   const [detailLoading, setDetailLoading] = useState({})
   const [screenWidth, setScreenWidth] = useState(Dimensions.get("window").width)
   const { selectedStone } = useAuth()
+const { apiBaseUrl } = useAuth()
 
   // Force landscape orientation when component mounts
   useEffect(() => {
@@ -78,7 +80,8 @@ const PartnershipSummary = () => {
   const fetchPartnershipData = async () => {
     setIsLoading(true)
     try {
-      const url = `https://olm.genevathread.com/MasterApi/GetPartnershipSummary`
+      if (!apiBaseUrl) return
+      const url = `${apiBaseUrl}/GetPartnershipSummary`
 
       const response = await fetch(url)
       if (!response.ok) {
@@ -97,7 +100,8 @@ const PartnershipSummary = () => {
 
   const fetchPurchaseOrderData = async (contractID) => {
     try {
-      const url = `https://olm.genevathread.com/MasterApi/GetPartnersSummaryTransactions?ContractID=${contractID}`
+        if (!apiBaseUrl) return
+      const url = `${apiBaseUrl}/GetPartnersSummaryTransactions?ContractID=${contractID}`
 
       const response = await fetch(url)
       if (!response.ok) {
@@ -134,7 +138,8 @@ const PartnershipSummary = () => {
 
   const fetchPartnerDetailsData = async (contractID) => {
     try {
-      const url = `https://olm.genevathread.com/MasterApi/GetPartnershipPartnersTransactions?ContractID=${contractID}`
+        if (!apiBaseUrl) return
+      const url = `${apiBaseUrl}/GetPartnershipPartnersTransactions?ContractID=${contractID}`
 
       const response = await fetch(url)
       if (!response.ok) {
@@ -230,6 +235,8 @@ const PartnershipSummary = () => {
   }, [partnershipData, searchQuery]);
 
   return (
+<SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -387,6 +394,7 @@ const PartnershipSummary = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 

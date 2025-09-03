@@ -1,14 +1,14 @@
 "use client"
 
-import AnimatedSidePanel from "@/components/AnimatedSidePanel"
-import BusinessDatePicker from "@/components/BusinessDatePicker"
-import CustomDropdown from "@/components/custom-dropdown"
-import SearchInput from "@/components/search-input"
-import SideMenu from "@/components/SideMenu"
-import { Ionicons, MaterialIcons } from "@expo/vector-icons"
-import axios from "axios"
-import * as ScreenOrientation from "expo-screen-orientation"
-import { useEffect, useMemo, useState } from "react"
+import AnimatedSidePanel from "@/components/AnimatedSidePanel";
+import BusinessDatePicker from "@/components/BusinessDatePicker";
+import CustomDropdown from "@/components/custom-dropdown";
+import SearchInput from "@/components/search-input"; // Import SearchInput
+import SideMenu from "@/components/SideMenu";
+import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+import axios from "axios";
+import * as ScreenOrientation from "expo-screen-orientation";
+import { useEffect, useMemo, useState } from "react"; // Added useMemo
 import {
   ActivityIndicator,
   Alert,
@@ -20,17 +20,19 @@ import {
   Text,
   TouchableOpacity,
   View,
-} from "react-native"
-import { useAuth } from "../context/AuthContext"
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "../context/AuthContext";
 
 const PurchaseSummary = () => {
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false)
-  const [isSidePanelOpen, setIsSidePanelOpen] = useState(true) // New state for animated panel
+  const [isSidePanelOpen, setIsSidePanelOpen] = useState(true)
   const [isLoading, setIsLoading] = useState(false)
   const [fromDate, setFromDate] = useState(new Date(new Date().setDate(new Date().getDate() - 30)))
   const [toDate, setToDate] = useState(new Date())
   const [purchaseData, setPurchaseData] = useState([])
-  const [searchQuery, setSearchQuery] = useState("")
+  const [searchQuery, setSearchQuery] = useState("") // New state for search query
+  const { apiBaseUrl } = useAuth() // 🔑 get apiBaseUrl from auth
   const [expandedRows, setExpandedRows] = useState({})
   const [expandedSubGrids, setExpandedSubGrids] = useState({})
   const [screenWidth, setScreenWidth] = useState(Dimensions.get("window").width)
@@ -49,7 +51,7 @@ const PurchaseSummary = () => {
   // State for selected Mine Owner ID
   const [selectedMineOwnerId, setSelectedMineOwnerId] = useState(null)
 
-  const apiBaseUrl = "https://olm.genevathread.com/"
+  // const apiBaseUrl = "https://olm.genevathread.com/"
 
   // Force landscape orientation when component mounts
   useEffect(() => {
@@ -82,7 +84,7 @@ const PurchaseSummary = () => {
   const fetchPurchaseData = async () => {
     setIsLoading(true)
     try {
-      const response = await axios.get(`${apiBaseUrl}/MasterApi/GetPurchases`)
+      const response = await axios.get(`${apiBaseUrl}/GetPurchases`)
       setPurchaseData(response.data)
       console.log("data is " + JSON.stringify(response.data))
     } catch (error) {
@@ -130,31 +132,31 @@ const PurchaseSummary = () => {
 
       switch (subgridType) {
         case "orderDetails":
-          endpoint = `/MasterApi/GetPurchaseSummaryTransactions?PurchaseId=${PurchaseID}`
+          endpoint = `/GetPurchaseSummaryTransactions?PurchaseId=${PurchaseID}`
           setterFunction = (data) => setOrderDetails((prev) => ({ ...prev, [PurchaseID]: data }))
           break
         case "weightDetails":
-          endpoint = `/masterApi/GetPurchaseWeightSummaryTransactions?PurchaseId=${PurchaseID}`
+          endpoint = `/GetPurchaseWeightSummaryTransactions?PurchaseId=${PurchaseID}`
           setterFunction = (data) => setWeightDetails((prev) => ({ ...prev, [PurchaseID]: data }))
           break
         case "goodsDeclaration":
-          endpoint = `/masterApi/GetPurchaseGoodsDeclarationTransactions?PurchaseId=${PurchaseID}`
+          endpoint = `/GetPurchaseGoodsDeclarationTransactions?PurchaseId=${PurchaseID}`
           setterFunction = (data) => setGoodsDeclarationDetails((prev) => ({ ...prev, [PurchaseID]: data }))
           break
         case "goodsReceiving":
-          endpoint = `/masterApi/GetPurchaseGoodsReceivingTransactions?PurchaseId=${PurchaseID}`
+          endpoint = `/GetPurchaseGoodsReceivingTransactions?PurchaseId=${PurchaseID}`
           setterFunction = (data) => setGoodsReceivingDetails((prev) => ({ ...prev, [PurchaseID]: data }))
           break
         case "overheadDetails":
-          endpoint = `/masterApi/GetPurchaseOverSummaryTransactions?PurchaseId=${PurchaseID}`
+          endpoint = `/GetPurchaseOverSummaryTransactions?PurchaseId=${PurchaseID}`
           setterFunction = (data) => setOverheadDetails((prev) => ({ ...prev, [PurchaseID]: data }))
           break
         case "paymentDetails":
-          endpoint = `/masterApi/GetPurchasePaymentSummaryTransactions?PurchaseId=${PurchaseID}`
+          endpoint = `/GetPurchasePaymentSummaryTransactions?PurchaseId=${PurchaseID}`
           setterFunction = (data) => setPaymentDetails((prev) => ({ ...prev, [PurchaseID]: data }))
           break
         case "salesDetails":
-          endpoint = `/masterApi/GetPurchaseSalesSummaryTransactions?PurchaseId=${PurchaseID}`
+          endpoint = `/GetPurchaseSalesSummaryTransactions?PurchaseId=${PurchaseID}`
           setterFunction = (data) => {
             const dataArray = Array.isArray(data) ? data : [data]
             console.log("Fetched salesDetails data:", JSON.stringify(dataArray))
@@ -162,7 +164,7 @@ const PurchaseSummary = () => {
           }
           break
         case "salesOverheadDetails":
-          endpoint = `/masterApi/GetPurchaseSalesOverheadSummaryTransactions?PurchaseId=${PurchaseID}`
+          endpoint = `/GetPurchaseSalesOverheadSummaryTransactions?PurchaseId=${PurchaseID}`
           setterFunction = (data) => {
             const dataArray = Array.isArray(data) ? data : [data]
             setSalesOverheadDetails((prev) => ({ ...prev, [PurchaseID]: dataArray }))
@@ -206,7 +208,7 @@ const PurchaseSummary = () => {
         params.mineOwnerId = selectedMineOwnerId
       }
 
-      const response = await axios.get(`${apiBaseUrl}/MasterApi/GetPurchases`, { params })
+      const response = await axios.get(`${apiBaseUrl}/GetPurchases`, { params })
 
       // Filter results based on date range if API doesn't support filtering
       const filteredData = response.data.filter((item) => {
@@ -258,15 +260,13 @@ const PurchaseSummary = () => {
   const handleToggleSideMenu = () => {
     setIsSideMenuOpen(!isSideMenuOpen)
   }
-
-  const handleToggleSidePanel = () => {
+     const handleToggleSidePanel = () => {
     setIsSidePanelOpen(!isSidePanelOpen)
   }
 
   const isSubGridExpanded = (PurchaseID, subgridType) => {
     return expandedSubGrids[`${PurchaseID}_${subgridType}`] || false
   }
-
   const formatAPIDate = (dateString) => {
     if (!dateString) return ""
 
@@ -325,20 +325,19 @@ const PurchaseSummary = () => {
   // Filter purchase data based on search query
   const filteredPurchaseData = useMemo(() => {
     if (!searchQuery) {
-      return purchaseData
+      return purchaseData;
     }
-    const lowerCaseQuery = searchQuery.toLowerCase()
-    return purchaseData.filter(
-      (item) =>
-        (item.PurchaseNo && String(item.PurchaseNo).toLowerCase().includes(lowerCaseQuery)) ||
-        (item.MineOwnerName && String(item.MineOwnerName).toLowerCase().includes(lowerCaseQuery)) ||
-        (item.MineName && String(item.MineName).toLowerCase().includes(lowerCaseQuery)) ||
-        (item.ColourName && String(item.ColourName).toLowerCase().includes(lowerCaseQuery)) ||
-        (item.LocationName && String(item.LocationName).toLowerCase().includes(lowerCaseQuery)) ||
-        (item.OrderType && String(item.OrderType).toLowerCase().includes(lowerCaseQuery)) ||
-        (item.FileNumber && String(item.FileNumber).toLowerCase().includes(lowerCaseQuery)),
-    )
-  }, [purchaseData, searchQuery])
+    const lowerCaseQuery = searchQuery.toLowerCase();
+    return purchaseData.filter(item =>
+      (item.PurchaseNo && String(item.PurchaseNo).toLowerCase().includes(lowerCaseQuery)) ||
+      (item.MineOwnerName && String(item.MineOwnerName).toLowerCase().includes(lowerCaseQuery)) ||
+      (item.MineName && String(item.MineName).toLowerCase().includes(lowerCaseQuery)) ||
+      (item.ColourName && String(item.ColourName).toLowerCase().includes(lowerCaseQuery)) ||
+      (item.LocationName && String(item.LocationName).toLowerCase().includes(lowerCaseQuery)) ||
+      (item.OrderType && String(item.OrderType).toLowerCase().includes(lowerCaseQuery)) ||
+      (item.FileNumber && String(item.FileNumber).toLowerCase().includes(lowerCaseQuery))
+    );
+  }, [purchaseData, searchQuery]);
 
   // Render the Purchase Order Details subgrid
   const renderOrderDetailsSubGrid = (PurchaseID) => {
@@ -392,7 +391,445 @@ const PurchaseSummary = () => {
     )
   }
 
+  // Render the Weight Details subgrid
+  const renderWeightDetailsSubGrid = (PurchaseID) => {
+    const data = weightDetails[PurchaseID] || []
+    const isExpanded = isSubGridExpanded(PurchaseID, "weightDetails")
+
+    return (
+      <View style={styles.subGridContainer}>
+        <TouchableOpacity
+          style={styles.subGridHeader}
+          onPress={() => toggleSubGridExpansion(PurchaseID, "weightDetails")}
+        >
+          <View style={styles.subGridHeaderTitleContainer}>
+            <MaterialIcons
+              name={isExpanded ? "keyboard-arrow-down" : "keyboard-arrow-right"}
+              size={24}
+              color="#009BA9"
+            />
+            <Text style={styles.subGridHeaderTitle}>Weight Details</Text>
+          </View>
+        </TouchableOpacity>
+
+        {isExpanded && (
+          <View style={styles.subGridContent}>
+            <View style={styles.subGridTableHeader}>
+              <Text style={[styles.subGridHeaderCell, { width: 80 }]}>S.No</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Date</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 150 }]}>Product Name</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Location</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Size</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Total Tons</Text>
+            </View>
+
+            <ScrollView style={styles.subGridScrollView}>
+              {data.length > 0 ? (
+                data.map((item, index) => (
+                  <View key={index} style={styles.subGridRow}>
+                    <Text style={[styles.subGridCell, { width: 80 }]}>{index + 1}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{formatAPIDate(item.EntryDate)}</Text>
+                    <Text style={[styles.subGridCell, { width: 150 }]}>{safeRender(item.ProductName)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{safeRender(item.Location)}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{safeRender(item.Size)}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{safeRender(item.TotalTons, true)}</Text>
+                  </View>
+                ))
+              ) : (
+                <View style={styles.noDataRow}>
+                  <Text style={styles.noDataText}>No weight details available</Text>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        )}
+      </View>
+    )
+  }
+
+  // Render the Goods Declaration Details subgrid
+  const renderGoodsDeclarationSubGrid = (PurchaseID) => {
+    const data = goodsDeclarationDetails[PurchaseID] || []
+    const isExpanded = isSubGridExpanded(PurchaseID, "goodsDeclaration")
+
+    return (
+      <View style={styles.subGridContainer}>
+        <TouchableOpacity
+          style={styles.subGridHeader}
+          onPress={() => toggleSubGridExpansion(PurchaseID, "goodsDeclaration")}
+        >
+          <View style={styles.subGridHeaderTitleContainer}>
+            <MaterialIcons
+              name={isExpanded ? "keyboard-arrow-down" : "keyboard-arrow-right"}
+              size={24}
+              color="#009BA9"
+            />
+            <Text style={styles.subGridHeaderTitle}>Goods Declaration Details</Text>
+          </View>
+        </TouchableOpacity>
+
+        {isExpanded && (
+          <View style={styles.subGridContent}>
+            <View style={styles.subGridTableHeader}>
+              <Text style={[styles.subGridHeaderCell, { width: 80 }]}>S.No</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Date</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 150 }]}>Goods Declaration</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Location</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 150 }]}>GD Value</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Vehicle No</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Total Tons</Text>
+            </View>
+
+            <ScrollView style={styles.subGridScrollView}>
+              {data.length > 0 ? (
+                data.map((item, index) => (
+                  <View key={index} style={styles.subGridRow}>
+                    <Text style={[styles.subGridCell, { width: 80 }]}>{index + 1}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{formatAPIDate(item.EntryDate)}</Text>
+                    <Text style={[styles.subGridCell, { width: 150 }]}>{safeRender(item.GoodsDeclarationNo)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{safeRender(item.Location)}</Text>
+                    <Text style={[styles.subGridCell, { width: 150 }]}>
+                      {safeRender(item.GoodsDeclarationValue, true)}
+                    </Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{safeRender(item.VehicleNo)}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{safeRender(item.TotalTons, true)}</Text>
+                  </View>
+                ))
+              ) : (
+                <View style={styles.noDataRow}>
+                  <Text style={styles.noDataText}>No goods declaration details available</Text>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        )}
+      </View>
+    )
+  }
+
+  // Render the Goods Receiving Details subgrid
+  const renderGoodsReceivingSubGrid = (PurchaseID) => {
+    const data = goodsReceivingDetails[PurchaseID] || []
+    const isExpanded = isSubGridExpanded(PurchaseID, "goodsReceiving")
+
+    return (
+      <View style={styles.subGridContainer}>
+        <TouchableOpacity
+          style={styles.subGridHeader}
+          onPress={() => toggleSubGridExpansion(PurchaseID, "goodsReceiving")}
+        >
+          <View style={styles.subGridHeaderTitleContainer}>
+            <MaterialIcons
+              name={isExpanded ? "keyboard-arrow-down" : "keyboard-arrow-right"}
+              size={24}
+              color="#009BA9"
+            />
+            <Text style={styles.subGridHeaderTitle}>Goods Receiving Details</Text>
+          </View>
+        </TouchableOpacity>
+
+        {isExpanded && (
+          <View style={styles.subGridContent}>
+            <View style={styles.subGridTableHeader}>
+              <Text style={[styles.subGridHeaderCell, { width: 80 }]}>S.No</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Date</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 150 }]}>Product Name</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Location</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Loading No</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Warehouse</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Size</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Received Qty</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Total Tons</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 80 }]}>Tons</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Rate</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Total Amount</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>No of Blocks</Text>
+            </View>
+
+            <ScrollView style={styles.subGridScrollView}>
+              {" "}
+              {/* Removed horizontal={true} */}
+              {data.length > 0 ? (
+                data.map((item, index) => (
+                  <View key={index} style={styles.subGridRow}>
+                    <Text style={[styles.subGridCell, { width: 80 }]}>{index + 1}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{formatAPIDate(item.EntryDate)}</Text>
+                    <Text style={[styles.subGridCell, { width: 150 }]}>{safeRender(item.ProductName)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{safeRender(item.Location)}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{safeRender(item.LoadingNo)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{safeRender(item.Warehouse)}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{safeRender(item.Size)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>
+                      {safeRender(item.TotalReceivedQuantity, true)}
+                    </Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{safeRender(item.TotalTons, true)}</Text>
+                    <Text style={[styles.subGridCell, { width: 80 }]}>{safeRender(item.Tons, true)}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{safeRender(item.Rate, true)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{formatCurrency(item.Amount)}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{safeRender(item.NoOfBlocks, true)}</Text>
+                  </View>
+                ))
+              ) : (
+                <View style={styles.noDataRow}>
+                  <Text style={styles.noDataText}>No goods receiving details available</Text>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        )}
+      </View>
+    )
+  }
+
+  // Render the Purchase Overhead Details subgrid
+  const renderOverheadDetailsSubGrid = (PurchaseID) => {
+    const data = overheadDetails[PurchaseID] || []
+    const isExpanded = isSubGridExpanded(PurchaseID, "overheadDetails")
+
+    return (
+      <View style={styles.subGridContainer}>
+        <TouchableOpacity
+          style={styles.subGridHeader}
+          onPress={() => toggleSubGridExpansion(PurchaseID, "overheadDetails")}
+        >
+          <View style={styles.subGridHeaderTitleContainer}>
+            <MaterialIcons
+              name={isExpanded ? "keyboard-arrow-down" : "keyboard-arrow-right"}
+              size={24}
+              color="#009BA9"
+            />
+            <Text style={styles.subGridHeaderTitle}>Purchase Overhead Details</Text>
+          </View>
+        </TouchableOpacity>
+
+        {isExpanded && (
+          <View style={styles.subGridContent}>
+            <View style={styles.subGridTableHeader}>
+              <Text style={[styles.subGridHeaderCell, { width: 80 }]}>S.No</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Date</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 150 }]}>Account Title</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Total Amount</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Pay By</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 200 }]}>Remarks</Text>
+            </View>
+
+            <ScrollView style={styles.subGridScrollView}>
+              {data.length > 0 ? (
+                data.map((item, index) => (
+                  <View key={index} style={styles.subGridRow}>
+                    <Text style={[styles.subGridCell, { width: 80 }]}>{index + 1}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{formatAPIDate(item.EntryDate)}</Text>
+                    <Text style={[styles.subGridCell, { width: 150 }]}>{safeRender(item.AccountTitle)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{formatCurrency(item.Amount)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{safeRender(item.PayByTitle)}</Text>
+                    <Text style={[styles.subGridCell, { width: 200 }]}>{safeRender(item.Remarks)}</Text>
+                  </View>
+                ))
+              ) : (
+                <View style={styles.noDataRow}>
+                  <Text style={styles.noDataText}>No overhead details available</Text>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        )}
+      </View>
+    )
+  }
+
+  // Render the Payment Details subgrid
+  const renderPaymentDetailsSubGrid = (PurchaseID) => {
+    const data = paymentDetails[PurchaseID] || []
+    const isExpanded = isSubGridExpanded(PurchaseID, "paymentDetails")
+
+    return (
+      <View style={styles.subGridContainer}>
+        <TouchableOpacity
+          style={styles.subGridHeader}
+          onPress={() => toggleSubGridExpansion(PurchaseID, "paymentDetails")}
+        >
+          <View style={styles.subGridHeaderTitleContainer}>
+            <MaterialIcons
+              name={isExpanded ? "keyboard-arrow-down" : "keyboard-arrow-right"}
+              size={24}
+              color="#009BA9"
+            />
+            <Text style={styles.subGridHeaderTitle}>Payment Details</Text>
+          </View>
+        </TouchableOpacity>
+
+        {isExpanded && (
+          <View style={styles.subGridContent}>
+            <View style={styles.subGridTableHeader}>
+              <Text style={[styles.subGridHeaderCell, { width: 80 }]}>S.No</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Payment Date</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 150 }]}>Account Title</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Cheque No</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Cheque Date</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 200 }]}>Remarks</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Total Amount</Text>
+            </View>
+
+            <ScrollView style={styles.subGridScrollView}>
+              {data.length > 0 ? (
+                data.map((item, index) => (
+                  <View key={index} style={styles.subGridRow}>
+                    <Text style={[styles.subGridCell, { width: 80 }]}>{index + 1}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{formatAPIDate(item.EntryDate)}</Text>
+                    <Text style={[styles.subGridCell, { width: 150 }]}>{safeRender(item.AccountTitle)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{safeRender(item.ChequeNo)}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{formatAPIDate(item.ChequeDate)}</Text>
+                    <Text style={[styles.subGridCell, { width: 200 }]}>{safeRender(item.Remarks)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{formatCurrency(item.Amount)}</Text>
+                  </View>
+                ))
+              ) : (
+                <View style={styles.noDataRow}>
+                  <Text style={styles.noDataText}>No payment details available</Text>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        )}
+      </View>
+    )
+  }
+
+  // Render the Sales Details subgrid
+  const renderSalesDetailsSubGrid = (PurchaseID) => {
+    const data = salesDetails[PurchaseID] || []
+    const isExpanded = isSubGridExpanded(PurchaseID, "salesDetails")
+
+    return (
+      <View style={styles.subGridContainer}>
+        <TouchableOpacity
+          style={styles.subGridHeader}
+          onPress={() => toggleSubGridExpansion(PurchaseID, "salesDetails")}
+        >
+          <View style={styles.subGridHeaderTitleContainer}>
+            <MaterialIcons
+              name={isExpanded ? "keyboard-arrow-down" : "keyboard-arrow-right"}
+              size={24}
+              color="#009BA9"
+            />
+            <Text style={styles.subGridHeaderTitle}>Sales Details</Text>
+          </View>
+        </TouchableOpacity>
+
+        {isExpanded && (
+          <View style={styles.subGridContent}>
+            <View style={styles.subGridTableHeader}>
+              <Text style={[styles.subGridHeaderCell, { width: 80 }]}>S.No</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Date</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 150 }]}>Customer</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 150 }]}>Product Name</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Sales Type</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Size</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Block No</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Exchange Rate</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 80 }]}>Tons</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Rate per ton</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Amount USD</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Amount PKR</Text>
+            </View>
+
+            <ScrollView style={styles.subGridScrollView}>
+              {" "}
+              {/* Removed horizontal={true} */}
+              {data.length > 0 ? (
+                data.map((item, index) => (
+                  <View key={index} style={styles.subGridRow}>
+                    <Text style={[styles.subGridCell, { width: 80 }]}>{index + 1}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{formatAPIDate(item.EntryDate)}</Text>
+                    <Text style={[styles.subGridCell, { width: 150 }]}>{safeRender(item.Customer)}</Text>
+                    <Text style={[styles.subGridCell, { width: 150 }]}>{safeRender(item.ProductName)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{safeRender(item.SalesType)}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{safeRender(item.Size)}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{safeRender(item.NoOfBlocks, true)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{safeRender(item.ExchangeRate, true)}</Text>
+                    <Text style={[styles.subGridCell, { width: 80 }]}>{safeRender(item.Tons, true)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{safeRender(item.Rate, true)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{formatCurrency(item.Amount, "$")}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{formatCurrency(item.AmountPKR, "RS ")}</Text>
+                  </View>
+                ))
+              ) : (
+                <View style={styles.noDataRow}>
+                  <Text style={styles.noDataText}>No sales details available</Text>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        )}
+      </View>
+    )
+  }
+
+  // Render the Sales Overhead Details subgrid
+  const renderSalesOverheadSubGrid = (PurchaseID) => {
+    const data = salesOverheadDetails[PurchaseID] || []
+    const isExpanded = isSubGridExpanded(PurchaseID, "salesOverheadDetails")
+
+    return (
+      <View style={styles.subGridContainer}>
+        <TouchableOpacity
+          style={styles.subGridHeader}
+          onPress={() => toggleSubGridExpansion(PurchaseID, "salesOverheadDetails")}
+        >
+          <View style={styles.subGridHeaderTitleContainer}>
+            <MaterialIcons
+              name={isExpanded ? "keyboard-arrow-down" : "keyboard-arrow-right"}
+              size={24}
+              color="#009BA9"
+            />
+            <Text style={styles.subGridHeaderTitle}>Sales Overhead Details</Text>
+          </View>
+        </TouchableOpacity>
+
+        {isExpanded && (
+          <View style={styles.subGridContent}>
+            <View style={styles.subGridTableHeader}>
+              <Text style={[styles.subGridHeaderCell, { width: 80 }]}>S.No</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 100 }]}>Date</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 150 }]}>Expense Account</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Pay By</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 200 }]}>Remarks</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Exchange Rate</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Amount USD</Text>
+              <Text style={[styles.subGridHeaderCell, { width: 120 }]}>Amount PKR</Text>
+            </View>
+
+            <ScrollView style={styles.subGridScrollView}>
+              {" "}
+              {/* Removed horizontal={true} */}
+              {data.length > 0 ? (
+                data.map((item, index) => (
+                  <View key={index} style={styles.subGridRow}>
+                    <Text style={[styles.subGridCell, { width: 80 }]}>{index + 1}</Text>
+                    <Text style={[styles.subGridCell, { width: 100 }]}>{formatAPIDate(item.EntryDate)}</Text>
+                    <Text style={[styles.subGridCell, { width: 150 }]}>{safeRender(item.AccountTitle)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{safeRender(item.PayByTitle)}</Text>
+                    <Text style={[styles.subGridCell, { width: 200 }]}>{safeRender(item.Remarks)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{safeRender(item.ExchangeRate, true)}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{formatCurrency(item.Amount, "$")}</Text>
+                    <Text style={[styles.subGridCell, { width: 120 }]}>{formatCurrency(item.AmountPKR, "RS ")}</Text>
+                  </View>
+                ))
+              ) : (
+                <View style={styles.noDataRow}>
+                  <Text style={styles.noDataText}>No sales overhead details available</Text>
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        )}
+      </View>
+    )
+  }
+
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+    
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -406,28 +843,34 @@ const PurchaseSummary = () => {
 
           {/* Search Input - Right */}
           <View style={styles.searchWrapper}>
-            <SearchInput placeholder="Search" value={searchQuery} onChangeText={setSearchQuery} />
+            <SearchInput
+              placeholder="Search"
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+            />
           </View>
         </View>
       </View>
 
+
       <View style={styles.mainContent}>
-        {/* Animated Side Panel */}
-        <AnimatedSidePanel isOpen={isSidePanelOpen} onToggle={handleToggleSidePanel} position="left">
-          <ScrollView style={styles.sidePanelScroll} contentContainerStyle={styles.sidePanelScrollContent}>
+         <AnimatedSidePanel isOpen={isSidePanelOpen} onToggle={handleToggleSidePanel} width={screenWidth * 0.22}>
+          <ScrollView style={styles.sidePanelScroll}>
             <View style={styles.filterContainer}>
               <BusinessDatePicker label="From Date:" value={fromDate} onChange={setFromDate} maxDate={toDate} />
               <BusinessDatePicker label="To Date:" value={toDate} onChange={setToDate} minDate={fromDate} />
 
               <CustomDropdown
                 label="Mine Owner:"
-                apiEndpoint="https://olm.genevathread.com/MasterApi/GetMineOwnersNew"
+               apiEndpoint={apiBaseUrl ? `${apiBaseUrl}/GetMineOwnersNew` : null} // 👈 use dynamic base URL
                 onSelect={setSelectedMineOwnerId}
                 selectedValue={selectedMineOwnerId}
                 displayKey="Name"
                 valueKey="ID"
                 placeholder="Select Mine Owner"
               />
+
+
 
               <TouchableOpacity style={styles.searchButton} onPress={handleSearch} disabled={isLoading}>
                 {isLoading ? (
@@ -436,146 +879,157 @@ const PurchaseSummary = () => {
                   <Text style={styles.searchButtonText}>Search</Text>
                 )}
               </TouchableOpacity>
+
+
             </View>
           </ScrollView>
         </AnimatedSidePanel>
 
-        {/* Main Content Area */}
-        <View style={[styles.contentArea, { marginLeft: isSidePanelOpen ? screenWidth * 0.22 : 0 }]}>
-          {isLoading ? (
-            <View style={styles.loadingContainer}>
-              <ActivityIndicator color="#009BA9" size="large" />
-              <Text style={styles.loadingText}>Loading data...</Text>
-            </View>
-          ) : (
-            <View style={styles.tableSection}>
-              <Text style={styles.totalRecordsText}>Total Records: {filteredPurchaseData.length}</Text>
-              {/* Shared Horizontal ScrollView */}
-              <ScrollView style={styles.tableContentWrapper} horizontal={true} showsHorizontalScrollIndicator={true}>
-                <View style={[styles.tableContainer, { minWidth: 2200 }]}>
-                  {/* Sticky Table Header */}
-                  <View style={styles.tableHeader}>
-                    <Text style={[styles.headerCell, { width: 50 }]}>S.No.</Text>
-                    <Text style={[styles.headerCell, { width: 80 }]}>Actions</Text>
-                    <Text style={[styles.headerCell, { width: 100 }]}>Date</Text>
-                    <Text style={[styles.headerCell, { width: 120 }]}>Order Type</Text>
-                    <Text style={[styles.headerCell, { width: 120 }]}>Contractor Title</Text>
-                    <Text style={[styles.headerCell, { width: 120 }]}>Group</Text>
-                    <Text style={[styles.headerCell, { width: 120 }]}>Purchase No</Text>
-                    <Text style={[styles.headerCell, { width: 120 }]}>File Number</Text>
-                    <Text style={[styles.headerCell, { width: 150 }]}>Mine Owner Title</Text>
-                    <Text style={[styles.headerCell, { width: 120 }]}>Mine</Text>
-                    <Text style={[styles.headerCell, { width: 120 }]}>Colour</Text>
-                    <Text style={[styles.headerCell, { width: 100 }]}>Wastage Tons</Text>
-                    <Text style={[styles.headerCell, { width: 100 }]}>Total Tons</Text>
-                    <Text style={[styles.headerCell, { width: 120 }]}>Tons Received</Text>
-                    <Text style={[styles.headerCell, { width: 120 }]}>Balance Weight</Text>
-                    <Text style={[styles.headerCell, { width: 120 }]}>Overheads</Text>
-                    <Text style={[styles.headerCell, { width: 130 }]}>Purchase Amount</Text>
-                    <Text style={[styles.headerCell, { width: 130 }]}>Paid Amount</Text>
-                    <Text style={[styles.headerCell, { width: 150 }]}>Remaining Balance</Text>
-                    <Text style={[styles.headerCell, { width: 120 }]}>Landing Cost</Text>
-                    <Text style={[styles.headerCell, { width: 130 }]}>Kanta Location</Text>
-                  </View>
-
-                  {/* Vertically Scrollable Table Body */}
-                  <ScrollView style={{ maxHeight: 500 }}>
-                    {filteredPurchaseData.length > 0 ? (
-                      filteredPurchaseData.map((item, index) => (
-                        <View key={item.id || item.PurchaseID}>
-                          <TouchableOpacity
-                            style={styles.tableRow}
-                            onPress={() => toggleRowExpansion(item.id || item.PurchaseID)}
-                          >
-                            <Text style={[styles.cell, { width: 50 }]}>{index + 1}</Text>
-                            {/* Actions Column - Moved to first */}
-                            <View
-                              style={[
-                                styles.cell,
-                                {
-                                  width: 80,
-                                  flexDirection: "row",
-                                  justifyContent: "space-around",
-                                  alignItems: "center",
-                                },
-                              ]}
-                            >
-                              <TouchableOpacity
-                                onPress={(e) => {
-                                  e.stopPropagation()
-                                  handlePrint(item.id || item.PurchaseID)
-                                }}
-                                style={styles.printButton}
-                              >
-                                <Ionicons name="print" size={20} color="#009BA9" />
-                              </TouchableOpacity>
-                              <MaterialIcons
-                                name={expandedRows[item.id || item.PurchaseID] ? "expand-less" : "expand-more"}
-                                size={24}
-                                color="#009BA9"
-                              />
-                            </View>
-
-                            <Text style={[styles.cell, { width: 100 }]}> {safeRender(item.EDate)}</Text>
-                            <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.OrderType)}</Text>
-                            <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.ContractTitle)}</Text>
-                            <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.GroupTitle)}</Text>
-                            <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.PurchaseNo)}</Text>
-                            <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.FileNumber)}</Text>
-                            <Text style={[styles.cell, { width: 150 }]} numberOfLines={1}>
-                              {safeRender(item.MineOwnerName)}
-                            </Text>
-                            <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.MineName)}</Text>
-                            <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.ColourName)}</Text>
-                            <Text style={[styles.cell, { width: 100 }]}>{safeRender(item.WastageTons, true)}</Text>
-                            <Text style={[styles.cell, { width: 100 }]}>{safeRender(item.TotalTons, true)}</Text>
-                            <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.TonsReceived, true)}</Text>
-                            <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.BalanceWeight, true)}</Text>
-                            <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.Overheads, true)}</Text>
-                            <Text style={[styles.cell, { width: 130 }]}>{formatCurrency(item.PurchaseAmount)}</Text>
-                            <Text style={[styles.cell, { width: 130 }]}>{formatCurrency(item.PaidAmount)}</Text>
-                            <Text style={[styles.cell, { width: 150 }]}>{formatCurrency(item.BalanceAmount)}</Text>
-                            <Text style={[styles.cell, { width: 120 }]}>{formatCurrency(item.TotalLandingCost)}</Text>
-                            <Text style={[styles.cell, { width: 130 }]}>{safeRender(item.LocationName)}</Text>
-                          </TouchableOpacity>
-
-                          {expandedRows[item.id || item.PurchaseID] && (
-                            <View style={styles.expandedSection}>
-                              <View style={styles.expandedHeader}>
-                                <Text style={styles.expandedHeaderTitle}>
-                                  Details for Purchase {safeRender(item.PurchaseNo)}
-                                </Text>
-                              </View>
-
-                              {/* Render Sub-Grids */}
-                              {renderOrderDetailsSubGrid(item.id || item.PurchaseID)}
-
-                              <View style={styles.expandedFooter}>
-                                <Text style={styles.expandedFooterText}>
-                                  Purchase ID: {safeRender(item.id || item.PurchaseID)}
-                                </Text>
-                              </View>
-                            </View>
-                          )}
-                        </View>
-                      ))
-                    ) : (
-                      <View style={styles.noDataContainer}>
-                        <Ionicons name="document-text-outline" size={48} color="#ccc" />
-                        <Text style={styles.noDataText}>No purchase data available</Text>
-                        <Text style={styles.noDataSubText}>Try adjusting your filter criteria</Text>
-                      </View>
-                    )}
-                  </ScrollView>
+         <View style={[styles.contentArea, { marginLeft: isSidePanelOpen ? screenWidth * 0.22 : 0 }]}>
+                  {isLoading ? (
+                    <View style={styles.loadingContainer}>
+                      <ActivityIndicator color="#009BA9" size="large" />
+                      <Text style={styles.loadingText}>Loading data...</Text>
+                    </View>
+                  ) : (
+          <View style={styles.tableSection}>
+            <Text style={styles.totalRecordsText}>Total Records: {filteredPurchaseData.length}</Text>
+            {/* Shared Horizontal ScrollView */}
+            <ScrollView style={styles.tableContentWrapper} horizontal={true} showsHorizontalScrollIndicator={true}>
+              <View style={[styles.tableContainer, { minWidth: 2200 }]}>
+                {/* Sticky Table Header */}
+                <View style={styles.tableHeader}>
+                  <Text style={[styles.headerCell, { width: 50 }]}>S.No.</Text> {/* New S.No. column */}
+                  <Text style={[styles.headerCell, { width: 80 }]}>Actions</Text> {/* Moved to first */}
+                  <Text style={[styles.headerCell, { width: 100 }]}>Date</Text>
+                  <Text style={[styles.headerCell, { width: 120 }]}>Order Type</Text>
+                  <Text style={[styles.headerCell, { width: 120 }]}>Contractor Title</Text>
+                  <Text style={[styles.headerCell, { width: 120 }]}>Group</Text>
+                  <Text style={[styles.headerCell, { width: 120 }]}>Purchase No</Text>
+                  <Text style={[styles.headerCell, { width: 120 }]}>File Number</Text>
+                  <Text style={[styles.headerCell, { width: 150 }]}>Mine Owner Title</Text>
+                  <Text style={[styles.headerCell, { width: 120 }]}>Mine</Text>
+                  <Text style={[styles.headerCell, { width: 120 }]}>Colour</Text>
+                  <Text style={[styles.headerCell, { width: 100 }]}>Wastage Tons</Text>
+                  <Text style={[styles.headerCell, { width: 100 }]}>Total Tons</Text>
+                  <Text style={[styles.headerCell, { width: 120 }]}>Tons Received</Text>
+                  <Text style={[styles.headerCell, { width: 120 }]}>Balance Weight</Text>
+                  <Text style={[styles.headerCell, { width: 120 }]}>Overheads</Text>
+                  <Text style={[styles.headerCell, { width: 130 }]}>Purchase Amount</Text>
+                  <Text style={[styles.headerCell, { width: 130 }]}>Paid Amount</Text>
+                  <Text style={[styles.headerCell, { width: 150 }]}>Remaining Balance</Text>
+                  <Text style={[styles.headerCell, { width: 120 }]}>Landing Cost</Text>
+                  <Text style={[styles.headerCell, { width: 130 }]}>Kanta Location</Text>
+                  
                 </View>
-              </ScrollView>
-            </View>
-          )}
-        </View>
+
+                {/* Vertically Scrollable Table Body */}
+                <ScrollView style={{ maxHeight: 500 }}>
+                  {filteredPurchaseData.length > 0 ? (
+                    filteredPurchaseData.map((item, index) => (
+                      <View key={item.id || item.PurchaseID}>
+                        <TouchableOpacity
+                          style={styles.tableRow}
+                          onPress={() => toggleRowExpansion(item.id || item.PurchaseID)}
+                        >
+                          <Text style={[styles.cell, { width: 50 }]}>{index + 1}</Text>
+                          {/* Actions Column - Moved to first */}
+                          <View
+                            style={[
+                              styles.cell,
+                              {
+                                width: 80,
+                                flexDirection: "row",
+                                justifyContent: "space-around",
+                                alignItems: "center",
+                              },
+                            ]}
+                          >
+                            <TouchableOpacity
+                              onPress={(e) => {
+                                e.stopPropagation()
+                                handlePrint(item.id || item.PurchaseID)
+                              }}
+                              style={styles.printButton}
+                            >
+                              <Ionicons name="print" size={20} color="#009BA9" />
+                            </TouchableOpacity>
+                            <MaterialIcons
+                              name={expandedRows[item.id || item.PurchaseID] ? "expand-less" : "expand-more"}
+                              size={24}
+                              color="#009BA9"
+                            />
+                          </View>
+                          {/* S.No. Column - New */}
+
+                          <Text style={[styles.cell, { width: 100 }]}> {safeRender(item.EDate)}</Text>
+                          <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.OrderType)}</Text>
+                          <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.ContractTitle)}</Text>
+                          <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.GroupTitle)}</Text>
+                          <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.PurchaseNo)}</Text>
+                          <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.FileNumber)}</Text> 
+                          <Text style={[styles.cell, { width: 150 }]} numberOfLines={1}>
+                            {safeRender(item.MineOwnerName)}
+                          </Text>
+                          <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.MineName)}</Text>
+                          <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.ColourName)}</Text>
+                          <Text style={[styles.cell, { width: 100 }]}>{safeRender(item.WastageTons, true)}</Text>
+                          <Text style={[styles.cell, { width: 100 }]}>{safeRender(item.TotalTons, true)}</Text>
+                          <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.TonsReceived, true)}</Text>
+                          <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.BalanceWeight, true)}</Text>
+                          <Text style={[styles.cell, { width: 120 }]}>{safeRender(item.Overheads, true)}</Text>
+                          <Text style={[styles.cell, { width: 130 }]}>{formatCurrency(item.PurchaseAmount)}</Text>
+                          <Text style={[styles.cell, { width: 130 }]}>{formatCurrency(item.PaidAmount)}</Text>
+                          <Text style={[styles.cell, { width: 150 }]}>{formatCurrency(item.BalanceAmount)}</Text>
+                          <Text style={[styles.cell, { width: 120 }]}>{formatCurrency(item.TotalLandingCost)}</Text>
+                          <Text style={[styles.cell, { width: 130 }]}>{safeRender(item.LocationName)}</Text>
+                        </TouchableOpacity>
+
+                        {expandedRows[item.id || item.PurchaseID] && (
+                          <View style={styles.expandedSection}>
+                            <View style={styles.expandedHeader}>
+                              <Text style={styles.expandedHeaderTitle}>
+                                Details for Purchase {safeRender(item.PurchaseNo)}
+                              </Text>
+                            </View>
+
+                            {/* Render Sub-Grids */}
+                            {renderOrderDetailsSubGrid(item.id || item.PurchaseID)}
+                            {renderWeightDetailsSubGrid(item.id || item.PurchaseID)}
+                            {renderGoodsDeclarationSubGrid(item.id || item.PurchaseID)}
+                            {renderGoodsReceivingSubGrid(item.id || item.PurchaseID)}
+                            {renderOverheadDetailsSubGrid(item.id || item.PurchaseID)}
+                            {renderPaymentDetailsSubGrid(item.id || item.PurchaseID)}
+                            {renderSalesDetailsSubGrid(item.id || item.PurchaseID)}
+                            {renderSalesOverheadSubGrid(item.id || item.PurchaseID)}
+
+                            <View style={styles.expandedFooter}>
+                              <Text style={styles.expandedFooterText}>
+                                Purchase ID: {safeRender(item.id || item.PurchaseID)}
+                              </Text>
+                            </View>
+                          </View>
+                        )}
+                      </View>
+                    ))
+                  ) : (
+                    <View style={styles.noDataContainer}>
+                      <Ionicons name="document-text-outline" size={48} color="#ccc" />
+                      <Text style={styles.noDataText}>No purchase data available</Text>
+                      <Text style={styles.noDataSubText}>Try adjusting your filter criteria</Text>
+                    </View>
+                  )}
+                </ScrollView>
+              </View>
+            </ScrollView>
+          </View>
+        )}
+      </View>
       </View>
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
@@ -618,24 +1072,22 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   searchWrapper: {
-    width: 240,
+    width: 240, // adjust as needed
     marginLeft: 10,
   },
-  mainContent: {
-    flex: 1,
-    position: "relative",
-  },
+ mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
   contentArea: {
     flex: 1,
     paddingHorizontal: 10,
     paddingVertical: 10,
-    transition: "margin-left 0.3s ease",
   },
   sidePanelScroll: {
     flex: 1,
-  },
-  sidePanelScrollContent: {
-    flexGrow: 1,
   },
   tableSection: {
     flex: 1,
@@ -649,11 +1101,36 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 2,
     elevation: 2,
+    height: "100%",
+  },
+  datePickerContainer: {
+    marginBottom: 10,
+    width: "100%",
+  },
+  dateLabel: {
+    fontSize: 13, // Reduced for landscape
+    color: "#666",
+    marginBottom: 5,
+  },
+  datePickerButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderWidth: 1,
+    borderColor: "#ddd",
+    borderRadius: 8,
+    paddingHorizontal: 10, // Reduced for landscape
+    paddingVertical: 8, // Reduced for landscape
+    backgroundColor: "#f9f9f9",
+  },
+  dateText: {
+    fontSize: 13, // Reduced for landscape
+    color: "#333",
   },
   searchButton: {
     backgroundColor: "#009BA9",
-    paddingVertical: 10,
-    paddingHorizontal: 15,
+    paddingVertical: 10, // Reduced for landscape
+    paddingHorizontal: 15, // Reduced for landscape
     borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
@@ -662,7 +1139,7 @@ const styles = StyleSheet.create({
   },
   searchButtonText: {
     color: "white",
-    fontSize: 14,
+    fontSize: 14, // Reduced for landscape
     fontWeight: "600",
   },
   tableContentWrapper: {
@@ -672,6 +1149,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+    width: "78%", // Match tableSection width
   },
   loadingText: {
     marginTop: 10,
@@ -679,6 +1157,7 @@ const styles = StyleSheet.create({
     color: "#666",
   },
   tableContainer: {
+    // minWidth adjusted inline for new columns
     marginTop: 10,
   },
   tableHeader: {
@@ -690,8 +1169,9 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 10,
     zIndex: 10,
   },
+
   headerCell: {
-    fontSize: 13,
+    fontSize: 13, // Reduced for landscape
     fontWeight: "bold",
     color: "white",
     paddingHorizontal: 8,
@@ -699,62 +1179,63 @@ const styles = StyleSheet.create({
   tableRow: {
     flexDirection: "row",
     backgroundColor: "white",
-    paddingVertical: 12,
+    paddingVertical: 12, // Reduced for landscape
     paddingHorizontal: 8,
     borderBottomWidth: 1,
     borderBottomColor: "#f0f0f0",
   },
   cell: {
-    fontSize: 13,
+    fontSize: 13, // Reduced for landscape
     color: "#333",
     paddingHorizontal: 8,
   },
   expandedSection: {
     backgroundColor: "#f9f9f9",
-    padding: 12,
+    padding: 12, // Reduced for landscape
     borderBottomWidth: 1,
     borderBottomColor: "#eee",
   },
   expandedHeader: {
     borderBottomWidth: 1,
     borderBottomColor: "#e0e0e0",
-    paddingBottom: 8,
-    marginBottom: 10,
+    paddingBottom: 8, // Reduced for landscape
+    marginBottom: 10, // Reduced for landscape
   },
   expandedHeaderTitle: {
-    fontSize: 14,
+    fontSize: 14, // Reduced for landscape
     fontWeight: "600",
     color: "#009BA9",
   },
   expandedFooter: {
-    marginTop: 10,
-    paddingTop: 8,
+    marginTop: 10, // Reduced for landscape
+    paddingTop: 8, // Reduced for landscape
     borderTopWidth: 1,
     borderTopColor: "#e0e0e0",
     alignItems: "flex-end",
   },
   expandedFooterText: {
-    fontSize: 13,
+    fontSize: 13, // Reduced for landscape
     fontWeight: "600",
     color: "#0F4761",
   },
   noDataContainer: {
-    padding: 30,
+    padding: 30, // Reduced for landscape
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "white",
     borderRadius: 10,
   },
   noDataText: {
-    fontSize: 16,
+    fontSize: 16, // Reduced for landscape
     color: "#666",
     marginTop: 15,
   },
   noDataSubText: {
-    fontSize: 13,
+    fontSize: 13, // Reduced for landscape
     color: "#999",
     marginTop: 5,
   },
+
   // Subgrid styles
   subGridContainer: {
     marginVertical: 6,
@@ -817,6 +1298,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  // New style for the print button
   printButton: {
     padding: 5,
     borderRadius: 5,

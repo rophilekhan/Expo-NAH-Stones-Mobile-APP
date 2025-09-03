@@ -1,9 +1,9 @@
 "use client"
-
 import AnimatedSidePanel from "@/components/AnimatedSidePanel";
 import BusinessDatePicker from "@/components/BusinessDatePicker";
 import SideMenu from "@/components/SideMenu";
 import SearchInput from "@/components/search-input"; // Import SearchInput
+import { useAuth } from "@/context/AuthContext";
 import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
 import * as ScreenOrientation from "expo-screen-orientation";
@@ -19,6 +19,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const CroSummary = () => {
   const [isSidePanelOpen, setIsSidePanelOpen] = useState(true)
@@ -28,7 +29,7 @@ const CroSummary = () => {
   const [croData, setCroData] = useState([])
   const [error, setError] = useState(null)
   const [searchQuery, setSearchQuery] = useState("") // New search state
-
+const { apiBaseUrl } = useAuth()
   // Date states
   const [fromDate, setFromDate] = useState(() => {
     const date = new Date()
@@ -102,8 +103,9 @@ const CroSummary = () => {
     try {
       const formattedFromDate = formatDateForApi(fromDate)
       const formattedToDate = formatDateForApi(toDate)
+  if (!apiBaseUrl) return
 
-      const url = `https://olm.genevathread.com/masterApi/GetCROEditSummary?fromDate=${formattedFromDate}&toDate=${formattedToDate}`
+      const url = `${apiBaseUrl}/GetCROEditSummary?fromDate=${formattedFromDate}&toDate=${formattedToDate}`
 
       console.log("Fetching CRO summary from URL:", url)
 
@@ -215,6 +217,8 @@ const CroSummary = () => {
     calculateTotals(filteredCroData)
 
   return (
+    
+<SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -391,6 +395,7 @@ const CroSummary = () => {
       </View>
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
@@ -450,8 +455,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
+  contentArea: {
     flex: 1,
-      position: "relative",
+    paddingHorizontal: 10,
+    // paddingVertical: 8,
   },
   sidePanelScroll: {
     flex: 1,
@@ -462,6 +474,7 @@ const styles = StyleSheet.create({
   tableSection: {
     width: "100%",
     paddingRight: 10,
+    marginBottom: 50
   },
   filterContainer: {
     padding: 10,

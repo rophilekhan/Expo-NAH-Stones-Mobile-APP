@@ -18,6 +18,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 import { useAuth } from "../context/AuthContext"
 
 const SalesKnockOffSummary = () => {
@@ -33,6 +34,7 @@ const SalesKnockOffSummary = () => {
   const [screenWidth, setScreenWidth] = useState(Dimensions.get("window").width)
   const [searchQuery, setSearchQuery] = useState("")
   const { selectedStone } = useAuth()
+const { apiBaseUrl } = useAuth()
 
   // Force landscape orientation when component mounts
   useEffect(() => {
@@ -81,7 +83,8 @@ const SalesKnockOffSummary = () => {
     try {
       const fromDateFormatted = formatDate(fromDate)
       const toDateFormatted = formatDate(toDate)
-      const url = `https://olm.genevathread.com/MasterApi/GetSalesKnockOffVoucherSummary?FromDate=${fromDateFormatted}&ToDate=${toDateFormatted}`
+        if (!apiBaseUrl) return
+      const url = `${apiBaseUrl}/GetSalesKnockOffVoucherSummary?FromDate=${fromDateFormatted}&ToDate=${toDateFormatted}`
 
       const response = await fetch(url)
       if (!response.ok) {
@@ -100,13 +103,14 @@ const SalesKnockOffSummary = () => {
 
   const fetchDetailData = async (salesKnockOffMasterID) => {
     try {
+        if (!apiBaseUrl) return
       // Set loading state for this specific ID
       setDetailLoading((prev) => ({
         ...prev,
         [salesKnockOffMasterID]: true,
       }))
 
-      const url = `https://olm.genevathread.com/MasterApi/GetSalesKnockOffTransactionDetailForGrid?SalesKnockOffMasterID=${salesKnockOffMasterID}`
+      const url = `${apiBaseUrl}/GetSalesKnockOffTransactionDetailForGrid?SalesKnockOffMasterID=${salesKnockOffMasterID}`
 
       const response = await fetch(url)
       if (!response.ok) {
@@ -218,6 +222,8 @@ const SalesKnockOffSummary = () => {
   }, [knockOffData, searchQuery])
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+    
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -403,6 +409,7 @@ const SalesKnockOffSummary = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
@@ -448,10 +455,12 @@ const styles = StyleSheet.create({
     width: 240,
     marginLeft: 10,
   },
-  mainContent: {
-    flex: 1,
-    position: "relative",
-  },
+ mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
   contentArea: {
     flex: 1,
     paddingHorizontal: 10,

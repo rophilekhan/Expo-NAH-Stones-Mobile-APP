@@ -1,9 +1,11 @@
 "use client"
 
+import { useAuth } from "@/context/AuthContext"
 import { navigationRef } from "@/utils/navigationRef"
 import { Ionicons } from "@expo/vector-icons"
 import { useEffect, useState } from "react"
-import { Alert, Dimensions, Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { Alert, Dimensions, Image, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 import LogoutModal from "./LogoutModal"
 
 const MenuItem = ({ icon, title, isLast = false, onPress, isActive = false }) => (
@@ -25,6 +27,9 @@ const MenuItem = ({ icon, title, isLast = false, onPress, isActive = false }) =>
 const SideMenu = ({ isOpen, onClose, currentScreen = "" }) => {
   const [logoutModalVisible, setLogoutModalVisible] = useState(false)
   const [isLandscape, setIsLandscape] = useState(false)
+  const { logout } = useAuth()
+  const insets = useSafeAreaInsets()
+
   const [screenDimensions, setScreenDimensions] = useState({
     width: Dimensions.get("window").width,
     height: Dimensions.get("window").height,
@@ -32,10 +37,13 @@ const SideMenu = ({ isOpen, onClose, currentScreen = "" }) => {
 
   // Calculate responsive values
   const menuWidth = screenDimensions.width < 600 ? (isLandscape ? "50%" : "80%") : isLandscape ? "40%" : "60%"
+  
+  // Calculate bottom tab bar height (same as in App.js)
+  const tabBarHeight = Platform.OS === "ios" ? 90 : 70
 
   const fontSize = {
-    title: screenDimensions.width < 400 ? 24 : 30,
-    subtitle: screenDimensions.width < 400 ? 14 : 18,
+    title: screenDimensions.width < 400 ? 20 : 26,
+    subtitle: screenDimensions.width < 400 ? 12 : 16,
     menuItem: screenDimensions.width < 400 ? 14 : 16,
   }
 
@@ -58,24 +66,27 @@ const SideMenu = ({ isOpen, onClose, currentScreen = "" }) => {
     }
   }, [])
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     setLogoutModalVisible(false)
     onClose()
-    setTimeout(() => {
-      try {
+
+    try {
+      await logout() // ✅ Clear AsyncStorage and context
+
+      setTimeout(() => {
         if (navigationRef.current) {
           navigationRef.current.reset({
             index: 0,
-            routes: [{ name: "Login" }],
+            routes: [{ name: "OnboardingScreen" }], // ✅ or "Login" if you prefer
           })
         } else {
           console.error("Navigation ref is not set")
         }
-      } catch (error) {
-        console.error("Navigation error:", error)
-        Alert.alert("Error", "There was a problem logging out. Please try again.")
-      }
-    }, 300)
+      }, 300)
+    } catch (error) {
+      console.error("Navigation error:", error)
+      Alert.alert("Error", "There was a problem logging out. Please try again.")
+    }
   }
 
   const handleNavigation = (screenName) => {
@@ -96,31 +107,36 @@ const SideMenu = ({ isOpen, onClose, currentScreen = "" }) => {
   if (!isOpen) return null
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingTop: insets.top }]}>
+
       <View style={[styles.menu, { width: menuWidth }]}>
-        <ScrollView
+        {/* Scrollable Menu Items */}
+            <ScrollView
           style={styles.scrollView}
-          contentContainerStyle={styles.scrollViewContent}
+          contentContainerStyle={[
+            styles.scrollViewContent,
+            { paddingBottom: tabBarHeight + 20 } // Extra space for tab bar
+          ]}
           showsVerticalScrollIndicator={true}
           bounces={true}
-          alwaysBounceVertical={true}
         >
-          {/* Header Section */}
-          <View style={[styles.header, isLandscape && styles.headerLandscape]}>
-            <Text
-              style={[styles.companyNameArabic, { fontSize: fontSize.title }]}
-              onPress={() => handleNavigation("MainTabs")}
+        {/* Header Section */}
+        <View style={[styles.header, isLandscape && styles.headerLandscape]}>
+          <Text
+            style={[styles.companyNameArabic, { fontSize: fontSize.title }]}
+            onPress={() => handleNavigation("MainTabs")}
             >
-              NAH Stones{" "}
-            </Text>
-            <Text style={[styles.companyNameEnglish, { fontSize: fontSize.subtitle }]}>Company Profile</Text>
-            <Image
-              source={{
-                uri: "https://images.unsplash.com/photo-1544502062-f82887f03d1c?fm=jpg&q=60&w=3000&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
-              }}
-              style={[styles.profileImage, isLandscape && styles.profileImageLandscape]}
-            />
-          </View>
+            NAH Stones{" "}
+          </Text>
+          <Text style={[styles.companyNameEnglish, { fontSize: fontSize.subtitle }]}>Company Profile</Text>
+          <Image
+            source={{
+              uri: "https://images.unsplash.com/photo-1544502062-f82887f03d1c?fm=jpg&q=60&w=3000&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+            }}
+            style={[styles.profileImage, isLandscape && styles.profileImageLandscape]}
+          />
+        </View>
+
 
           {/* Menu Items Section */}
           <View style={styles.menuItemsContainer}>
@@ -196,43 +212,43 @@ const SideMenu = ({ isOpen, onClose, currentScreen = "" }) => {
               onPress={() => handleNavigation("ProductLedger")}
               isActive={currentScreen === "ProductLedger"}
             />
-             <MenuItem
+            <MenuItem
               title="Accounts Ledger"
               icon="book-outline"
               onPress={() => handleNavigation("AccountLedger")}
               isActive={currentScreen === "AccountLedger"}
             />
-             <MenuItem
-              title="Charts of Accounts "
+            <MenuItem
+              title="Charts of Accounts"
               icon="bar-chart-outline"
               onPress={() => handleNavigation("ChartOfAccounts")}
               isActive={currentScreen === "ChartOfAccounts"}
             />
             <MenuItem
-              title="Customer Ledger "
+              title="Customer Ledger"
               icon="person-outline"
               onPress={() => handleNavigation("CustomerLedger")}
               isActive={currentScreen === "CustomerLedger"}
             />
             <MenuItem
-              title="Expense Summary "
+              title="Expense Summary"
               icon="cash-outline"
               onPress={() => handleNavigation("ExpensesSummary")}
               isActive={currentScreen === "ExpensesSummary"}
             />
             <MenuItem
-              title="Total Payables "
+              title="Total Payables"
               icon="arrow-up-circle-outline"
               onPress={() => handleNavigation("TotalPayables")}
               isActive={currentScreen === "TotalPayables"}
             />
-             <MenuItem
-              title="Total Receivables "
+            <MenuItem
+              title="Total Receivables"
               icon="arrow-down-circle-outline"
               onPress={() => handleNavigation("TotalReceivables")}
               isActive={currentScreen === "TotalReceivables"}
             />
-             <MenuItem
+            <MenuItem
               title="Trial Balance"
               icon="scale-outline"
               onPress={() => handleNavigation("TrialBalance")}
@@ -247,13 +263,12 @@ const SideMenu = ({ isOpen, onClose, currentScreen = "" }) => {
             <MenuItem
               title="CRO Summary"
               icon="document-text-outline"
-              isLast={true}
               onPress={() => handleNavigation("CroSummary")}
               isActive={currentScreen === "CroSummary"}
             />
           </View>
 
-          {/* Logout Section */}
+          {/* Logout Section - Now inside ScrollView */}
           <View style={styles.logoutContainer}>
             <TouchableOpacity
               style={styles.logoutItem}
@@ -262,12 +277,13 @@ const SideMenu = ({ isOpen, onClose, currentScreen = "" }) => {
               accessibilityLabel="Log Out"
               accessibilityRole="button"
             >
-              <Text style={[styles.menuText, { fontSize: fontSize.menuItem }]}>Log Out</Text>
-              <Ionicons name="log-out-outline" size={20} color="#0F4761" />
+              <Ionicons name="log-out-outline" size={24} color="#E74C3C" style={styles.logoutIcon} />
+              <Text style={[styles.logoutText, { fontSize: fontSize.menuItem }]}>Log Out</Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
       </View>
+      
       <TouchableOpacity
         style={styles.closeArea}
         onPress={onClose}
@@ -275,7 +291,12 @@ const SideMenu = ({ isOpen, onClose, currentScreen = "" }) => {
         accessibilityLabel="Close menu"
         accessibilityRole="button"
       />
-      <LogoutModal visible={logoutModalVisible} onClose={() => setLogoutModalVisible(false)} onLogout={handleLogout} />
+      
+      <LogoutModal 
+        visible={logoutModalVisible} 
+        onClose={() => setLogoutModalVisible(false)} 
+        onLogout={handleLogout} 
+      />
     </View>
   )
 }
@@ -299,70 +320,74 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.25,
     shadowRadius: 3.84,
     elevation: 5,
-  },
-  scrollView: {
     flex: 1,
-    height: "100%",
-  },
-  scrollViewContent: {
-    paddingBottom: 20,
+    maxWidth: "85%",
   },
   closeArea: {
     flex: 1,
   },
   header: {
     alignItems: "center",
-    paddingTop: 30,
-    paddingHorizontal: 10,
-    paddingBottom: 15,
+    paddingTop: 20,
+    paddingHorizontal: 15,
+    paddingBottom: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f0f0f0",
+    backgroundColor: "#fff",
   },
   headerLandscape: {
-    paddingTop: 15,
-    paddingBottom: 10,
-    paddingHorizontal: 5,
+    paddingTop: 10,
+    paddingBottom: 15,
+    paddingHorizontal: 10,
   },
   companyNameArabic: {
     fontWeight: "bold",
     color: "#0F4761",
     marginBottom: 5,
-    fontFamily: "Lexend-Regular",
+    fontFamily: "Lexend-Bold",
     textAlign: "center",
   },
   companyNameEnglish: {
     color: "#009BA9",
     marginBottom: 15,
-    marginTop: -5,
     fontFamily: "Lexend-Regular",
     textAlign: "center",
   },
   profileImage: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    borderWidth: 2,
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    borderWidth: 3,
     borderColor: "#009BA9",
   },
   profileImageLandscape: {
     width: 50,
     height: 50,
     borderRadius: 25,
-    marginBottom: 5,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollViewContent: {
+    flexGrow: 1,
   },
   menuItemsContainer: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 15,
     paddingTop: 10,
   },
   menuItem: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 10,
     borderRadius: 8,
+    marginVertical: 2,
   },
   activeMenuItem: {
     backgroundColor: "rgba(0, 155, 169, 0.1)",
   },
   menuIcon: {
-    marginRight: 16,
+    marginRight: 15,
     width: 24,
   },
   menuText: {
@@ -373,26 +398,42 @@ const styles = StyleSheet.create({
   },
   activeMenuText: {
     color: "#009BA9",
-    fontWeight: "bold",
+    fontWeight: "600",
   },
   divider: {
     height: 1,
-    backgroundColor: "#eee",
-    marginVertical: 2,
+    backgroundColor: "#f0f0f0",
+    marginHorizontal: 15,
+    marginVertical: 3,
   },
   logoutContainer: {
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-    paddingTop: 10,
+    paddingHorizontal: 15,
+    paddingVertical: 20,
     borderTopWidth: 1,
-    borderTopColor: "#eee",
-    marginTop: 10,
+    borderTopColor: "#f0f0f0",
+    marginTop: 15,
+    backgroundColor: "#fff",
   },
   logoutItem: {
     flexDirection: "row",
     alignItems: "center",
-    paddingVertical: 12,
+    paddingVertical: 15,
+    paddingHorizontal: 10,
     borderRadius: 8,
+    backgroundColor: "rgba(231, 76, 60, 0.05)",
+    borderWidth: 1,
+    borderColor: "rgba(231, 76, 60, 0.2)",
+  },
+  logoutIcon: {
+    marginRight: 15,
+    width: 24,
+  },
+  logoutText: {
+    fontSize: 16,
+    color: "#E74C3C",
+    flex: 1,
+    fontFamily: "Lexend-Regular",
+    fontWeight: "600",
   },
 })
 

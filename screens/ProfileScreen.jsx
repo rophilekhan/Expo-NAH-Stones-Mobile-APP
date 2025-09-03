@@ -1,37 +1,65 @@
 "use client"
 
+import SideMenu from "@/components/SideMenu"
+import { Feather, Ionicons } from "@expo/vector-icons"
 import { useState } from "react"
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  TextInput,
+  Dimensions,
   Image,
-  Dimensions
+  Platform,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View
 } from "react-native"
-import { Ionicons, Feather } from "@expo/vector-icons"
-import SideMenu from "@/components/SideMenu"
+// import { SafeAreaView } from "react-native-safe-area-context"
+import LogoutModal from "@/components/LogoutModal"
 import { useAuth } from "../context/AuthContext"
 
 const { width: screenWidth } = Dimensions.get("window")
 const HEADER_HEIGHT = 80
 
 const ProfileScreen = () => {
+  const [logoutModalVisible, setLogoutModalVisible] = useState(false)
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false)
   const [isEditing, setIsEditing] = useState(false)
   const { selectedStone } = useAuth()
+  const { logout } = useAuth()
+
   
   const [profileData, setProfileData] = useState({
-    name: "Rophile Ahmed Khan",
-    email: "rophile.khan@gmail.com",
-    phone: "+81 90-1234-5678",
-    stoneType: selectedStone || "Onyx",
-    address: "Tokyo, Shibuya-ku",
+    name: "user",
+    email: "abc.user@gmail.com",
+    phone: "+92-3000000000",
+    stoneType: selectedStone ,
+    address: "Karachi",
     UserType: "Super Admin"
   })
+ const handleLogout = async () => {
+    setLogoutModalVisible(false)
+    onClose()
 
+    try {
+      await logout() // ✅ Clear AsyncStorage and context
+
+      setTimeout(() => {
+        if (navigationRef.current) {
+          navigationRef.current.reset({
+            index: 0,
+            routes: [{ name: "OnboardingScreen" }],
+          })
+        } else {
+          console.error("Navigation ref is not set")
+        }
+      }, 300)
+    } catch (error) {
+      console.error("Navigation error:", error)
+      Alert.alert("Error", "There was a problem logging out. Please try again.")
+    }
+  }
   const [editData, setEditData] = useState({...profileData})
 
   const handleToggleSideMenu = () => {
@@ -58,17 +86,24 @@ const ProfileScreen = () => {
   }
 
   return (
+  <SafeAreaView style={{ flex: 1, backgroundColor: "white" }}>
+    
     <View style={styles.container}>
       <View style={styles.header}>
-        <View style={styles.headerContent}>
-          <View>
-            <Text style={styles.headerTitle}>Profile</Text>
-          </View>
-          <TouchableOpacity style={styles.menuButton} onPress={handleToggleSideMenu}>
+        <View style={styles.headerRow}>
+
+          {/* Header Title - Center */}
+          <Text style={styles.headerTitle}>Profile</Text>
+ <TouchableOpacity style={styles.menuButton} onPress={handleToggleSideMenu}>
             <Ionicons name="menu" size={24} color="white" />
           </TouchableOpacity>
+          {/* Search Input - Right */}
+          {/* <View style={styles.searchWrapper}>
+            <SearchInput placeholder="Search" value={searchQuery} onChangeText={setSearchQuery} />
+          </View> */}
         </View>
       </View>
+
 
       <ScrollView style={styles.content}>
         <View style={styles.profileImageContainer}>
@@ -85,12 +120,12 @@ const ProfileScreen = () => {
         <View style={styles.cardContainer}>
           <View style={styles.cardHeader}>
             <Text style={styles.cardTitle}>Personal Information</Text>
-            <TouchableOpacity style={styles.editButton} onPress={handleEdit}>
+            {/* <TouchableOpacity style={styles.editButton} onPress={handleEdit}>
               <Text style={styles.editButtonText}>
                 {isEditing ? "Save" : "Edit"}
               </Text>
               <Feather name={isEditing ? "check" : "edit-2"} size={16} color="#009BA9" />
-            </TouchableOpacity>
+            </TouchableOpacity> */}
           </View>
 
           <View style={styles.infoSection}>
@@ -179,7 +214,7 @@ const ProfileScreen = () => {
           )}
         </View>
 
-        <View style={styles.cardContainer}>
+        {/* <View style={styles.cardContainer}>
           <View style={styles.cardHeader}>
             <Text style={styles.cardTitle}>Security</Text>
           </View>
@@ -203,16 +238,25 @@ const ProfileScreen = () => {
             </View>
             <Feather name="chevron-right" size={20} color="#999" />
           </TouchableOpacity>
-        </View>
+        </View> */}
 
-        <TouchableOpacity style={styles.logoutButton}>
+        {/* <TouchableOpacity style={styles.logoutButton}
+          onPress={() => setLogoutModalVisible(true)}>
           <Feather name="log-out" size={18} color="#F44336" />
-          <Text style={styles.logoutButtonText}>Log Out</Text>
-        </TouchableOpacity>
+          <Text style={styles.logoutButtonText}
+         
+          >Log Out</Text>
+        </TouchableOpacity> */}
       </ScrollView>
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    <LogoutModal 
+        visible={logoutModalVisible} 
+        onClose={() => setLogoutModalVisible(false)} 
+        onLogout={handleLogout} 
+      />
+     </SafeAreaView>
   )
 }
 
@@ -221,29 +265,32 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#f5f5f5",
   },
-  header: {
+ header: {
     backgroundColor: "#0F4761",
-    height: HEADER_HEIGHT,
-    // paddingTop: 20,
+    paddingTop: Platform.OS === "ios" ? 20 : 10,
+    paddingBottom: 10,
+    marginTop: 45,
+    paddingHorizontal: 10, // Adjusted for consistency
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
   },
-  headerContent: {
+  headerRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
-    paddingHorizontal: 20,
-    paddingTop: 20,
+    justifyContent: "space-between",
   },
   headerTitle: {
-    fontSize: 28,
+    flex: 1,
+    fontSize: 18, // Adjusted for consistency
     fontWeight: "bold",
     color: "#fff",
-    fontFamily: "Lexend-Bold",
+    textAlign: "center",
   },
   menuButton: {
-    width: 45,
-    height: 45,
+    width: 40,
+    height: 40,
     borderRadius: 10,
-    backgroundColor: "#10A1AE",
+    backgroundColor: "#009BA9",
     justifyContent: "center",
     alignItems: "center",
     elevation: 5,

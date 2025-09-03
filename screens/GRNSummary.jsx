@@ -21,9 +21,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 import { useAuth } from "../context/AuthContext"
 
-const API_BASE_URL = "https://olm.genevathread.com/MasterApi"
 
 const GRNSummary = () => {
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false)
@@ -35,11 +35,12 @@ const GRNSummary = () => {
   const [searchQuery, setSearchQuery] = useState("")
   const [screenWidth, setScreenWidth] = useState(Dimensions.get("window").width)
   const { selectedStone } = useAuth()
-
+const { apiBaseUrl } = useAuth()
   const [selectedPurchaseNo, setSelectedPurchaseNo] = useState(null)
   const [selectedLocation, setSelectedLocation] = useState(null)
   const [selectedWarehouse, setSelectedWarehouse] = useState(null)
-
+  
+  const API_BASE_URL = apiBaseUrl
   useEffect(() => {
     const lockOrientation = async () => {
       try {
@@ -48,7 +49,7 @@ const GRNSummary = () => {
         console.error("Failed to lock orientation:", error)
       }
     }
-
+    
     lockOrientation()
 
     const updateDimensions = () => {
@@ -196,6 +197,8 @@ const GRNSummary = () => {
   }, [purchaseData, searchQuery])
 
   return (
+<SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -229,7 +232,8 @@ const GRNSummary = () => {
 
               <CustomDropdown
                 label="Purchase No:"
-                apiEndpoint="https://olm.genevathread.com/MasterApi/GetPurchaseNoListNew"
+                apiEndpoint={apiBaseUrl ? `${apiBaseUrl}/GetPurchaseNoListNew` : null} // 👈 use dynamic base URL
+                // apiEndpoint="https://olm.genevathread.com/MasterApi/GetPurchaseNoListNew"
                 onSelect={setSelectedPurchaseNo}
                 selectedValue={selectedPurchaseNo}
                 displayKey="Name"
@@ -239,7 +243,8 @@ const GRNSummary = () => {
 
               <CustomDropdown
                 label="Location:"
-                apiEndpoint="https://olm.genevathread.com/MasterApi/GetLocationNew"
+                apiEndpoint={apiBaseUrl ? `${apiBaseUrl}/GetLocationNew` : null} // 👈 use dynamic base URL
+                // apiEndpoint="https://olm.genevathread.com/MasterApi/GetLocationNew"
                 onSelect={setSelectedLocation}
                 selectedValue={selectedLocation}
                 displayKey="Name"
@@ -249,7 +254,8 @@ const GRNSummary = () => {
 
               <CustomDropdown
                 label="Warehouse:"
-                apiEndpoint="https://olm.genevathread.com/MasterApi/GetWarehouse"
+                apiEndpoint={apiBaseUrl ? `${apiBaseUrl}/GetWarehouse` : null} // 👈 use dynamic base URL
+                // apiEndpoint="https://olm.genevathread.com/MasterApi/GetWarehouse"
                 onSelect={setSelectedWarehouse}
                 selectedValue={selectedWarehouse}
                 displayKey="Name"
@@ -361,6 +367,7 @@ const GRNSummary = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
@@ -406,10 +413,12 @@ const styles = StyleSheet.create({
     width: 240,
     marginLeft: 10,
   },
-  mainContent: {
-    flex: 1,
-    position: "relative",
-  },
+ mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
   contentArea: {
     flex: 1,
     paddingHorizontal: 10,

@@ -20,6 +20,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 import { useAuth } from "../context/AuthContext"
 
 const ProductLedger = () => {
@@ -33,7 +34,7 @@ const ProductLedger = () => {
 
   const [fromDate, setFromDate] = useState(new Date())
   const [toDate, setToDate] = useState(new Date())
-
+const { apiBaseUrl } = useAuth()
   const [selectedProduct, setSelectedProduct] = useState("")
   const [selectedSize, setSelectedSize] = useState("")
   const [selectedWarehouse, setSelectedWarehouse] = useState("")
@@ -80,7 +81,8 @@ const ProductLedger = () => {
       const formattedFromDate = formatDateForApi(fromDate)
       const formattedToDate = formatDateForApi(toDate)
 
-      const url = `https://olm.genevathread.com/MasterApi/GetProductLedger?FromDate=${formattedFromDate}&ToDate=${formattedToDate}&ProductID=${selectedProduct || ""}&SizeID=${selectedSize || ""}&WarehouseID=${selectedWarehouse || ""}`
+  if (!apiBaseUrl) return
+      const url = `${apiBaseUrl}/GetProductLedger?FromDate=${formattedFromDate}&ToDate=${formattedToDate}&ProductID=${selectedProduct || ""}&SizeID=${selectedSize || ""}&WarehouseID=${selectedWarehouse || ""}`
 
       const response = await axios.get(url)
 
@@ -155,6 +157,8 @@ const ProductLedger = () => {
   }, [ledgerData, searchQuery])
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+    
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -183,7 +187,8 @@ const ProductLedger = () => {
               <BusinessDatePicker label="To Date:" value={toDate} onChange={setToDate} minDate={fromDate} />
               <CustomDropdown
                 label="Product:"
-                apiEndpoint="https://olm.genevathread.com/MasterApi/GetProductsNew"
+                // apiEndpoint="https://olm.genevathread.com/MasterApi/GetProductsNew"
+                apiEndpoint={apiBaseUrl ? `${apiBaseUrl}/GetProductsNew` : null} // 👈 use dynamic base URL
                 onSelect={setSelectedProduct}
                 selectedValue={selectedProduct}
                 displayKey="Name"
@@ -193,7 +198,8 @@ const ProductLedger = () => {
 
               <CustomDropdown
                 label="Size:"
-                apiEndpoint="https://olm.genevathread.com/MasterApi/GetSizesNew"
+                // apiEndpoint="https://olm.genevathread.com/MasterApi/GetSizesNew"
+                apiEndpoint={apiBaseUrl ? `${apiBaseUrl}/GetSizesNew` : null} // 👈 use dynamic base URL
                 onSelect={setSelectedSize}
                 selectedValue={selectedSize}
                 displayKey="Name"
@@ -203,7 +209,8 @@ const ProductLedger = () => {
 
               <CustomDropdown
                 label="Warehouse:"
-                apiEndpoint="https://olm.genevathread.com/MasterApi/GetWarehouse"
+                apiEndpoint={apiBaseUrl ? `${apiBaseUrl}/GetWarehouse` : null} // 👈 use dynamic base URL
+                // apiEndpoint="https://olm.genevathread.com/MasterApi/GetWarehouse"
                 onSelect={setSelectedWarehouse}
                 selectedValue={selectedWarehouse}
                 displayKey="Name"
@@ -232,10 +239,13 @@ const ProductLedger = () => {
             <View style={styles.tableSection}>
               <Text style={styles.totalRecordsText}>Total Records: {String(filteredLedgerData.length)}</Text>
 
+
+
+
               <ScrollView horizontal showsHorizontalScrollIndicator>
                 <View style={[styles.tableContainer]}>
                   <View style={styles.tableHeader}>
-                    <Text style={[styles.headerCell, { width: 50, textAlign: "center" }]}>#</Text>
+                    <Text style={[styles.headerCell, { width: 50, textAlign: "center" }]}>S.No</Text>
                     <Text style={[styles.headerCell, { width: 100 }]}>Date</Text>
                     <Text style={[styles.headerCell, { width: 150 }]}>Product Title</Text>
                     <Text style={[styles.headerCell, { width: 80 }]}>Size</Text>
@@ -284,6 +294,7 @@ const ProductLedger = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
@@ -329,10 +340,12 @@ const styles = StyleSheet.create({
     width: 240,
     marginLeft: 10,
   },
-  mainContent: {
-    flex: 1,
-    position: "relative",
-  },
+ mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
   contentArea: {
     flex: 1,
     paddingHorizontal: 10,

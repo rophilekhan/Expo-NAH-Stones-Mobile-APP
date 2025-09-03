@@ -2,8 +2,8 @@
 
 import AnimatedSidePanel from "@/components/AnimatedSidePanel"
 import BusinessDatePicker from "@/components/BusinessDatePicker"
-import SideMenu from "@/components/SideMenu"
 import SearchInput from "@/components/search-input"
+import SideMenu from "@/components/SideMenu"
 import { Ionicons, MaterialIcons } from "@expo/vector-icons"
 import * as ScreenOrientation from "expo-screen-orientation"
 import { useEffect, useMemo, useState } from "react"
@@ -17,6 +17,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 import { useAuth } from "../context/AuthContext"
 
 const SalesOverheadSummary = () => {
@@ -30,6 +31,7 @@ const SalesOverheadSummary = () => {
   const [expandedRows, setExpandedRows] = useState({})
   const [screenWidth, setScreenWidth] = useState(Dimensions.get("window").width)
   const { selectedStone } = useAuth()
+  const { apiBaseUrl } = useAuth()
 
   // Force landscape orientation when component mounts
   useEffect(() => {
@@ -61,8 +63,9 @@ const SalesOverheadSummary = () => {
   const fetchPurchaseData = async () => {
     setIsLoading(true)
     try {
+        if (!apiBaseUrl) return
       const response = await fetch(
-        `https://olm.genevathread.com/MasterApi/GetSalesOverheadSummary?FromDate=${formatDate(fromDate)}&Todate=${formatDate(toDate)}`,
+        `${apiBaseUrl}/GetSalesOverheadSummary?FromDate=${formatDate(fromDate)}&Todate=${formatDate(toDate)}`,
       )
       const data = await response.json()
       setPurchaseData(data)
@@ -91,7 +94,7 @@ const SalesOverheadSummary = () => {
     if (!expandedRows[id]) {
       // Fetch sub-grid data when expanding the row
       const response = await fetch(
-        `https://olm.genevathread.com/MasterApi/GetSalesOverheadTransactions?SalesOverheadID=${id}`,
+        `${apiBaseUrl}/GetSalesOverheadTransactions?SalesOverheadID=${id}`,
       )
       const subData = await response.json()
       setExpandedRows((prev) => ({
@@ -143,6 +146,8 @@ const SalesOverheadSummary = () => {
   }, [purchaseData, searchQuery])
 
   return (
+<SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -197,7 +202,7 @@ const SalesOverheadSummary = () => {
                   <View style={styles.tableContainer}>
                     <View style={styles.tableHeader}>
                       <Text style={[styles.headerCell, { width: 50 }]}>S.No</Text>
-                      <Text style={[styles.headerCell, { width: 60 }]}>Actions</Text>
+                      <Text style={[styles.headerCell, { width: 70 }]}>Actions</Text>
                       <Text style={[styles.headerCell, { width: 100 }]}>Date</Text>
                       <Text style={[styles.headerCell, { width: 200 }]}>Purchase No</Text>
                       <Text style={[styles.headerCell, { width: 150 }]}>Total Amount PKR</Text>
@@ -211,7 +216,7 @@ const SalesOverheadSummary = () => {
                             onPress={() => toggleRowExpansion(item.SalesOverheadID)}
                           >
                             <Text style={[styles.cell, { width: 50 }]}>{index + 1}</Text>
-                            <View style={[styles.cell, { width: 60, flexDirection: "row", justifyContent: "center" }]}>
+                            <View style={[styles.cell, { width: 70, flexDirection: "row", justifyContent: "center" }]}>
                               <MaterialIcons
                                 name={expandedRows[item.SalesOverheadID] ? "expand-less" : "expand-more"}
                                 size={24}
@@ -279,6 +284,7 @@ const SalesOverheadSummary = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
@@ -324,10 +330,12 @@ const styles = StyleSheet.create({
     width: 240,
     marginLeft: 10,
   },
-  mainContent: {
-    flex: 1,
-    position: "relative",
-  },
+ mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
   contentArea: {
     flex: 1,
     paddingHorizontal: 10,

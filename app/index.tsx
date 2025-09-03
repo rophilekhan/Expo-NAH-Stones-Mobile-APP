@@ -1,6 +1,6 @@
 "use client"
-
 import type React from "react"
+import { useSafeAreaInsets } from "react-native-safe-area-context"
 
 import AccountLedger from "@/screens/account-ledger"
 import ChartOfAccounts from "@/screens/chart-of-accounts"
@@ -34,7 +34,7 @@ import { NavigationContainer, NavigationIndependentTree } from "@react-navigatio
 import { createNativeStackNavigator } from "@react-navigation/native-stack"
 import { useFonts } from "expo-font"
 import { useEffect, useState } from "react"
-import { StyleSheet, TouchableOpacity, View } from "react-native"
+import { Platform, StyleSheet, TouchableOpacity, View } from "react-native"
 
 import SideMenu from "@/components/SideMenu"
 import { AuthProvider, useAuth } from "@/context/AuthContext"
@@ -44,14 +44,12 @@ import { Feather } from "@expo/vector-icons"
 const Stack = createNativeStackNavigator()
 const Tab = createBottomTabNavigator()
 
-function CustomTabBar({ state, descriptors, navigation, insets }) {
-  // Added 'insets' to props
+function CustomTabBar({ state, descriptors, navigation }) {
+  const insets = useSafeAreaInsets()
+
   return (
-    <View style={[styles.tabBarContainer, { paddingBottom: insets.bottom }]}>
-      {" "}
-      {/* Applied paddingBottom */}
+    <View style={[styles.tabBarContainer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
       {state.routes.map((route, index) => {
-        const { options } = descriptors[route.key]
         const isFocused = state.index === index
         const iconName = route.name === "Home" ? "home" : "user"
 
@@ -61,14 +59,15 @@ function CustomTabBar({ state, descriptors, navigation, insets }) {
             target: route.key,
             canPreventDefault: true,
           })
+
           if (!isFocused && !event.defaultPrevented) {
             navigation.navigate(route.name)
           }
         }
 
         return (
-          <TouchableOpacity key={index} onPress={onPress} style={styles.tabButton}>
-            <View style={isFocused ? styles.activeIconContainer : null}>
+          <TouchableOpacity key={route.key} onPress={onPress} style={styles.tabButton}>
+            <View style={isFocused ? styles.activeIconContainer : styles.inactiveIconContainer}>
               <Feather name={iconName} size={22} color={isFocused ? "#fff" : "#8E9AAB"} />
             </View>
           </TouchableOpacity>
@@ -80,25 +79,31 @@ function CustomTabBar({ state, descriptors, navigation, insets }) {
 
 function BottomTabs() {
   const { user } = useAuth()
-  const username = user?.name || "Guest" // Adjust depending on user object
-
+  const username = user?.name || "Guest"
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false)
 
   const toggleSideMenu = () => setIsSideMenuOpen(!isSideMenuOpen)
 
   return (
-    <>
-      <View style={{ flex: 1 }}>
-        <Tab.Navigator tabBar={(props) => <CustomTabBar {...props} />} screenOptions={{ headerShown: false }}>
-          <Tab.Screen name="Home">
-            {(props) => <DashboardScreen {...props} toggleSideMenu={toggleSideMenu} username={username} />}
-          </Tab.Screen>
-          <Tab.Screen name="Profile" component={ProfileScreen} />
-        </Tab.Navigator>
+    <View style={{ flex: 1, backgroundColor: "white" }}>
+      <Tab.Navigator
+        screenOptions={{ headerShown: false }}
+        tabBar={(props) => <CustomTabBar {...props} />}
+      >
+        <Tab.Screen name="Home">
+          {(props) => (
+            <DashboardScreen
+              {...props}
+              toggleSideMenu={toggleSideMenu}
+              username={username}
+            />
+          )}
+        </Tab.Screen>
+        <Tab.Screen name="Profile" component={ProfileScreen} />
+      </Tab.Navigator>
 
-        <SideMenu isOpen={isSideMenuOpen} onClose={toggleSideMenu} />
-      </View>
-    </>
+      <SideMenu isOpen={isSideMenuOpen} onClose={toggleSideMenu} />
+    </View>
   )
 }
 
@@ -165,24 +170,55 @@ export default App
 
 const styles = StyleSheet.create({
   tabBarContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
     flexDirection: "row",
-    height: 60,
-    backgroundColor: "#fff",
+    alignItems: "center",
+    justifyContent: "space-around",
+    backgroundColor: "white",
+    height: Platform.OS === "ios" ? 90 : 70,
     borderTopWidth: 1,
     borderTopColor: "#F0F0F0",
-    // Removed marginTop: -20 as paddingBottom is the correct way to handle safe areas
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 8,
   },
+
   tabButton: {
     flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingVertical: 8,
+  },
+
+  activeIconContainer: {
+    backgroundColor: "#009BA9",
+    borderRadius: 21,
+    width: 42,
+    height: 42,
     justifyContent: "center",
     alignItems: "center",
   },
-  activeIconContainer: {
-    backgroundColor: "#009BA9",
-    borderRadius: 20,
+
+  inactiveIconContainer: {
     width: 42,
-    height: 40,
+    height: 42,
     justifyContent: "center",
     alignItems: "center",
+  },
+
+  tabLabel: {
+    fontSize: 12,
+    color: "#444",
+    marginTop: 4,
+  },
+
+  activeTabLabel: {
+    color: "#009BA9",
+    fontWeight: "600",
   },
 })

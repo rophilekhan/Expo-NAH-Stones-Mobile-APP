@@ -20,9 +20,11 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 
 const AccountLedger = () => {
+
   const [isSidePanelOpen, setIsSidePanelOpen] = useState(true)
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -31,7 +33,7 @@ const AccountLedger = () => {
   const [ledgerData, setLedgerData] = useState([])
   const [openingBalance, setOpeningBalance] = useState(0)
   const [searchQuery, setSearchQuery] = useState("") // New search state
-
+const { apiBaseUrl } = useAuth()
   // Date states
   const [fromDate, setFromDate] = useState(new Date())
   const [toDate, setToDate] = useState(new Date())
@@ -85,9 +87,10 @@ const AccountLedger = () => {
     try {
       const formattedFromDate = formatDateForApi(fromDate)
       const formattedToDate = formatDateForApi(toDate)
+  if (!apiBaseUrl) return
 
       // Use selectedAccountCode in the URL
-      const url = `https://olm.genevathread.com/MasterApi/GetAccountsLedgerForGridNew?fromDate=${formattedFromDate}&toDate=${formattedToDate}&accountCode=${selectedAccountCode}&companyBranchID=1`
+      const url = `${apiBaseUrl}/GetAccountsLedgerForGridNew?fromDate=${formattedFromDate}&toDate=${formattedToDate}&accountCode=${selectedAccountCode}&companyBranchID=1`
 
       console.log("Fetching ledger data from URL:", url)
 
@@ -193,6 +196,8 @@ const AccountLedger = () => {
   }, [ledgerData, searchQuery])
 
   return (
+<SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -241,7 +246,8 @@ const AccountLedger = () => {
 
                 <CustomDropdown
                   label="Account Code:"
-                  apiEndpoint="https://olm.genevathread.com/MasterApi/GetChartOfAccountsWithAccountCodeNew"
+                  // apiEndpoint="https://olm.genevathread.com/MasterApi/GetChartOfAccountsWithAccountCodeNew"
+                  apiEndpoint={apiBaseUrl ? `${apiBaseUrl}/GetChartOfAccountsWithAccountCodeNew` : null} // 👈 use dynamic base URL
                   onSelect={setSelectedAccountCode}
                   selectedValue={selectedAccountCode}
                   displayKey="Name"
@@ -260,6 +266,7 @@ const AccountLedger = () => {
           </ScrollView>
         </AnimatedSidePanel>
 
+         <View style={[styles.contentArea, { marginLeft: isSidePanelOpen ? screenWidth * 0.22 : 0 }]}>
         {isLoading ? (
           <View style={styles.loadingContainer}>
             <ActivityIndicator color="#009BA9" size="large" />
@@ -322,9 +329,10 @@ const AccountLedger = () => {
           </View>
         )}
       </View>
-
+</View>
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
@@ -370,10 +378,12 @@ const styles = StyleSheet.create({
     width: 240,
     marginLeft: 10,
   },
-  mainContent: {
-    flex: 1,
-    position: "relative",
-  },
+ mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
   contentArea: {
     flex: 1,
     paddingHorizontal: 10,

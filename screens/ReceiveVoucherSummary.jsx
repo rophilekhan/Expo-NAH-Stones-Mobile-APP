@@ -20,6 +20,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 import { useAuth } from "../context/AuthContext"
 
 const ReceiveVoucherSummary = () => {
@@ -29,6 +30,7 @@ const ReceiveVoucherSummary = () => {
   const [fromDate, setFromDate] = useState(new Date(new Date().setDate(new Date().getDate() - 30)))
   const [toDate, setToDate] = useState(new Date())
   const [voucherData, setVoucherData] = useState([])
+  const { apiBaseUrl } = useAuth()
   const [searchQuery, setSearchQuery] = useState("")
   const [screenWidth, setScreenWidth] = useState(Dimensions.get("window").width)
   const { selectedStone } = useAuth()
@@ -69,8 +71,8 @@ const ReceiveVoucherSummary = () => {
     try {
       const fromDateStr = formatDateForApi(fromDate)
       const toDateStr = formatDateForApi(toDate)
-
-      const url = `https://olm.genevathread.com/MasterApi/GetReceiveVoucherSummary?FromDate=${fromDateStr}&ToDate=${toDateStr}`
+if (!apiBaseUrl) return
+      const url = `${apiBaseUrl}/GetReceiveVoucherSummary?FromDate=${fromDateStr}&ToDate=${toDateStr}`
 
       const response = await axios.get(url)
 
@@ -95,7 +97,8 @@ const ReceiveVoucherSummary = () => {
     setSubGridLoading((prev) => ({ ...prev, [receiveVoucherID]: true }))
 
     try {
-      const url = `https://olm.genevathread.com/MasterApi/GetReceiveTransactionDetailForGrid?ReceiveVoucherID=${receiveVoucherID}`
+      if (!apiBaseUrl) return
+      const url = `${apiBaseUrl}/GetReceiveTransactionDetailForGrid?ReceiveVoucherID=${receiveVoucherID}`
 
       const response = await axios.get(url)
 
@@ -238,6 +241,8 @@ const ReceiveVoucherSummary = () => {
   }, [voucherData, searchQuery])
 
   return (
+<SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -412,6 +417,7 @@ const ReceiveVoucherSummary = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
@@ -457,10 +463,12 @@ const styles = StyleSheet.create({
     width: 240,
     marginLeft: 10,
   },
-  mainContent: {
-    flex: 1,
-    position: "relative",
-  },
+ mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
   contentArea: {
     flex: 1,
     paddingHorizontal: 10,

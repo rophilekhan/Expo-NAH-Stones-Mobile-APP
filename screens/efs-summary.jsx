@@ -4,6 +4,7 @@ import AnimatedSidePanel from "@/components/AnimatedSidePanel";
 import BusinessDatePicker from "@/components/BusinessDatePicker";
 import SearchInput from "@/components/search-input"; // Import SearchInput
 import SideMenu from "@/components/SideMenu";
+import { useAuth } from "@/context/AuthContext";
 import { Ionicons } from "@expo/vector-icons";
 import axios from "axios";
 import * as ScreenOrientation from "expo-screen-orientation";
@@ -19,6 +20,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 const EfsSummary = () => {
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false)
@@ -27,6 +29,7 @@ const EfsSummary = () => {
   const [screenWidth, setScreenWidth] = useState(Dimensions.get("window").width)
   const [efsData, setEfsData] = useState([])
   const [error, setError] = useState(null)
+const { apiBaseUrl } = useAuth()
   const [searchQuery, setSearchQuery] = useState("") // New search state
 
   // Date states
@@ -102,8 +105,9 @@ const EfsSummary = () => {
     try {
       const formattedFromDate = formatDateForApi(fromDate)
       const formattedToDate = formatDateForApi(toDate)
+if (!apiBaseUrl) return
 
-      const url = `https://olm.genevathread.com/masterApi/GetEfsImportSummary?fromDate=${formattedFromDate}&toDate=${formattedToDate}`
+      const url = `${apiBaseUrl}/GetEfsImportSummary?fromDate=${formattedFromDate}&toDate=${formattedToDate}`
 
       console.log("Fetching EFS summary from URL:", url)
 
@@ -217,6 +221,8 @@ const EfsSummary = () => {
   const { totalGoodsValue, totalTaxValue, totalGoodsWeight, totalAmount } = calculateTotals()
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+    
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -265,6 +271,7 @@ const EfsSummary = () => {
               </View>
 
               <TouchableOpacity style={styles.searchButton} onPress={handleSearch} disabled={isLoading}>
+               
                 {isLoading ? (
                   <ActivityIndicator color="#fff" size="small" />
                 ) : (
@@ -381,6 +388,7 @@ const EfsSummary = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
@@ -435,11 +443,12 @@ const styles = StyleSheet.create({
     width: 240, // adjust as needed
     marginLeft: 10,
   },
-  mainContent: {
-    flex: 1,
-       position: "relative",
-
-  },
+ mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
  
   sidePanelScroll: {
     flex: 1,
@@ -450,6 +459,7 @@ const styles = StyleSheet.create({
   tableSection: {
     width: "100%",
     paddingRight: 10,
+    marginBottom: 50
   },
   filterContainer: {
     padding: 10,
@@ -485,7 +495,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    width: "78%",
+    width: "100%",
   },
   loadingText: {
     marginTop: 10,
@@ -496,7 +506,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    width: "78%",
+    width: "100%",
   },
   errorText: {
     marginTop: 10,

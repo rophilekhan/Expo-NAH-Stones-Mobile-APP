@@ -1,6 +1,7 @@
-import React, { useEffect } from "react"
-import { View, Image, StyleSheet } from "react-native"
 import { useNavigation } from "@react-navigation/native"
+import React, { useEffect } from "react"
+import { Image, StyleSheet, View } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 import { useAuth } from "../context/AuthContext"
 
 const SplashScreen = () => {
@@ -26,6 +27,8 @@ const SplashScreen = () => {
   }, [navigation, userToken])
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+    
     <View style={styles.container}>
       <Image 
         source={require("../assets/logo.png")} 
@@ -33,6 +36,7 @@ const SplashScreen = () => {
         resizeMode="contain"
       />
     </View>
+    </SafeAreaView>
   )
 }
 

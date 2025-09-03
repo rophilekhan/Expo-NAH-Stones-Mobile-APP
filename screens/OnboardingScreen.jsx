@@ -1,8 +1,9 @@
 "use client"
 
-import { useState } from "react"
-import { View, Text, StyleSheet, TouchableOpacity, Image, Dimensions, ScrollView, StatusBar } from "react-native"
 import { useNavigation } from "@react-navigation/native"
+import { useState } from "react"
+import { Dimensions, Image, ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 import { useAuth } from "../context/AuthContext"
 
 const { width } = Dimensions.get("window")
@@ -27,17 +28,21 @@ const stones = [
     image: require("../assets/flourite.png"),
   },
 ]
-
 const OnboardingScreen = () => {
+  const { setStone } = useAuth()
   const [activeIndex, setActiveIndex] = useState(0)
   const { selectedStone } = useAuth()
   const navigation = useNavigation()
 
-  const handleStoneSelect = (stone) => {
-    navigation.navigate("Login", { stone: stone.name })
-  }
+const handleStoneSelect = async (stone) => {
+  await setStone(stone.name)  // Save globally
+  await setStone(stone.id)  // Save globally
+  navigation.navigate("Login") // Now no need to pass stone via route
+}
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+    
     <View style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor="#0F4761" />
       <View style={styles.header}>
@@ -75,6 +80,7 @@ const OnboardingScreen = () => {
         ))}
       </View>
     </View>
+    </SafeAreaView>
   )
 }
 

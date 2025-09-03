@@ -1,18 +1,26 @@
 "use client"
 
 import AsyncStorage from "@react-native-async-storage/async-storage"
-import { createContext, useContext, useEffect, useState } from "react"
+import React, { createContext, useContext, useEffect, useState } from "react"
 
-// Create the auth context
+// Define base URLs per stone
+const STONE_API_BASES = {
+  onyx: "https://olm.genevathread.com/MasterApi",
+  china: "https://china-api.example.com",
+  flourite: "https://flourite-api.example.com",
+}
+
 const AuthContext = createContext()
 
-// Auth provider component
 export const AuthProvider = ({ children }) => {
   const [isLoading, setIsLoading] = useState(true)
   const [userToken, setUserToken] = useState(null)
-  const [selectedStone, setSelectedStone] = useState("Onyx")
+  const [selectedStone, setSelectedStone] = useState(null)
+  const [apiBaseUrl, setApiBaseUrl] = useState(null)
 
-  // Login function
+  /**
+   * Login function: stores token and selected stone
+   */
   const login = async (token, stone) => {
     setIsLoading(true)
     try {
@@ -20,38 +28,60 @@ export const AuthProvider = ({ children }) => {
       await AsyncStorage.setItem("selectedStone", stone)
       setUserToken(token)
       setSelectedStone(stone)
+      setApiBaseUrl(STONE_API_BASES[stone] || null)
     } catch (e) {
       console.error("Failed to save token", e)
+    } finally {
+      setIsLoading(false)
     }
-    setIsLoading(false)
   }
 
-  // Logout function
+  /**
+   * Logout function: clears all user session data
+   */
   const logout = async () => {
     setIsLoading(true)
     try {
       await AsyncStorage.removeItem("userToken")
       await AsyncStorage.removeItem("selectedStone")
       setUserToken(null)
-      setSelectedStone("Onyx")
+      setSelectedStone(null)
+      setApiBaseUrl(null)
     } catch (e) {
-      console.error("Failed to remove token", e)
+      console.error("Failed to clear session", e)
+    } finally {
+      setIsLoading(false)
     }
-    setIsLoading(false)
   }
 
-  // Restore token from AsyncStorage when app loads
+  /**
+   * Set stone only (before login or anywhere)
+   */
+  const setStone = async (stoneName) => {
+    try {
+      await AsyncStorage.setItem("selectedStone", stoneName)
+      setSelectedStone(stoneName)
+      setApiBaseUrl(STONE_API_BASES[stoneName] || null)
+    } catch (e) {
+      console.error("Failed to set selected stone", e)
+    }
+  }
+
+  /**
+   * Restore session (token + stone + baseUrl)
+   */
   const restoreSession = async () => {
     try {
       const token = await AsyncStorage.getItem("userToken")
       const stone = await AsyncStorage.getItem("selectedStone")
 
-      if (token) {
-        setUserToken(token)
-        setSelectedStone(stone || "Onyx")
+      if (token) setUserToken(token)
+      if (stone) {
+        setSelectedStone(stone)
+        setApiBaseUrl(STONE_API_BASES[stone] || null)
       }
     } catch (e) {
-      console.error("Failed to load token from storage", e)
+      console.error("Failed to restore session", e)
     } finally {
       setIsLoading(false)
     }
@@ -61,19 +91,25 @@ export const AuthProvider = ({ children }) => {
     restoreSession()
   }, [])
 
-  // Context value
   const authContext = {
     isLoading,
     userToken,
     selectedStone,
+    apiBaseUrl,
+    isLoggedIn: !!userToken,
     login,
     logout,
+    setStone,
   }
 
-  return <AuthContext.Provider value={authContext}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={authContext}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
-// Custom hook to use the auth context
+// Hook
 export const useAuth = () => {
   const context = useContext(AuthContext)
   if (context === undefined) {

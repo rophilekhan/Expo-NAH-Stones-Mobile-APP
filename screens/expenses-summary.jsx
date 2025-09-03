@@ -21,9 +21,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
 
-const API_BASE_URL = "https://olm.genevathread.com/MasterApi"
 
 const ExpensesSummary = () => {
   const [isSidePanelOpen, setIsSidePanelOpen] = useState(true)
@@ -35,13 +35,14 @@ const ExpensesSummary = () => {
   const [screenWidth, setScreenWidth] = useState(Dimensions.get("window").width)
   const { selectedStone } = useAuth()
   const [searchQuery, setSearchQuery] = useState("") // New search state
-
+  
   // Dropdown states for selected IDs and Names
   const [selectedPettyCashAccount, setSelectedPettyCashAccount] = useState("")
   const [selectedPettyCashAccountName, setSelectedPettyCashAccountName] = useState("-- Select Petty Cash Account --")
   const [selectedWarehouse, setSelectedWarehouse] = useState("")
   const [selectedWarehouseName, setSelectedWarehouseName] = useState("-- Select Warehouse --")
-
+  const { apiBaseUrl } = useAuth()
+  const API_BASE_URL = apiBaseUrl
   // Force landscape orientation when component mounts
   useEffect(() => {
     const lockOrientation = async () => {
@@ -192,6 +193,8 @@ const ExpensesSummary = () => {
   }, [voucherData, searchQuery])
 
   return (
+<SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -256,6 +259,7 @@ const ExpensesSummary = () => {
             </View>
           </ScrollView>
         </AnimatedSidePanel>
+         <View style={[styles.contentArea, { marginLeft: isSidePanelOpen ? screenWidth * 0.22 : 0 }]}>
 
         {isLoading ? (
           <View style={styles.loadingContainer}>
@@ -310,10 +314,12 @@ const ExpensesSummary = () => {
             </ScrollView>
           </View>
         )}
+        </View>
       </View>
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
@@ -359,10 +365,12 @@ const styles = StyleSheet.create({
     width: 240,
     marginLeft: 10,
   },
-  mainContent: {
-    flex: 1,
-    position: "relative",
-  },
+ mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
   contentArea: {
     flex: 1,
     paddingHorizontal: 10,

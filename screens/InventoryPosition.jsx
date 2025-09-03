@@ -19,6 +19,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 import { useAuth } from "../context/AuthContext"
 
 const InventoryPosition = () => {
@@ -29,7 +30,7 @@ const InventoryPosition = () => {
   const { selectedStone } = useAuth()
   const [stockData, setStockData] = useState([])
   const [searchQuery, setSearchQuery] = useState("")
-
+const { apiBaseUrl } = useAuth()
   const [selectedProduct, setSelectedProduct] = useState("")
   const [selectedSize, setSelectedSize] = useState("")
   const [selectedWarehouse, setSelectedWarehouse] = useState("")
@@ -65,7 +66,8 @@ const InventoryPosition = () => {
     setIsLoading(true)
     try {
       console.log("Fetching with filters:", { selectedProduct, selectedSize, selectedWarehouse })
-      const url = `https://olm.genevathread.com/MasterApi/GetProductRunningStock?ProductID=${selectedProduct || ""}&SizeID=${selectedSize || ""}&WarehouseID=${selectedWarehouse || ""}`
+      if (!apiBaseUrl) return
+      const url = `${apiBaseUrl}/GetProductRunningStock?ProductID=${selectedProduct || ""}&SizeID=${selectedSize || ""}&WarehouseID=${selectedWarehouse || ""}`
       const response = await axios.get(url)
       console.log("API Response:", response?.data)
       setStockData(response?.data?.data || [])
@@ -115,6 +117,7 @@ const InventoryPosition = () => {
   }, [stockData, searchQuery])
 
   return (
+<SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -140,7 +143,8 @@ const InventoryPosition = () => {
             <View style={styles.filterContainer}>
               <CustomDropdown
                 label="Product:"
-                apiEndpoint="https://olm.genevathread.com/MasterApi/GetProductsNew"
+                apiEndpoint={apiBaseUrl ? `${apiBaseUrl}/GetProductsNew` : null} // 👈 use dynamic base URL
+                // apiEndpoint="https://olm.genevathread.com/MasterApi/GetProductsNew"
                 onSelect={setSelectedProduct}
                 selectedValue={selectedProduct}
                 displayKey="Name"
@@ -150,7 +154,8 @@ const InventoryPosition = () => {
 
               <CustomDropdown
                 label="Size:"
-                apiEndpoint="https://olm.genevathread.com/MasterApi/GetSizesNew"
+                apiEndpoint={apiBaseUrl ? `${apiBaseUrl}/GetSizesNew` : null} // 👈 use dynamic base URL
+                // apiEndpoint="https://olm.genevathread.com/MasterApi/GetSizesNew"
                 onSelect={setSelectedSize}
                 selectedValue={selectedSize}
                 displayKey="Name"
@@ -160,7 +165,8 @@ const InventoryPosition = () => {
 
               <CustomDropdown
                 label="Warehouse:"
-                apiEndpoint="https://olm.genevathread.com/MasterApi/GetWarehouse"
+                apiEndpoint={apiBaseUrl ? `${apiBaseUrl}/GetWarehouse` : null} // 👈 use dynamic base URL
+                // apiEndpoint="https://olm.genevathread.com/MasterApi/GetWarehouse"
                 onSelect={setSelectedWarehouse}
                 selectedValue={selectedWarehouse}
                 displayKey="Name"
@@ -236,6 +242,7 @@ const InventoryPosition = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
@@ -281,10 +288,12 @@ const styles = StyleSheet.create({
     width: 240,
     marginLeft: 10,
   },
-  mainContent: {
-    flex: 1,
-    position: "relative",
-  },
+ mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
   contentArea: {
     flex: 1,
     paddingHorizontal: 10,

@@ -4,6 +4,7 @@ import AnimatedSidePanel from "@/components/AnimatedSidePanel"
 import BusinessDatePicker from "@/components/BusinessDatePicker"
 import SearchInput from "@/components/search-input"
 import SideMenu from "@/components/SideMenu"
+import { useAuth } from "@/context/AuthContext"
 import { Ionicons } from "@expo/vector-icons"
 import axios from "axios"
 import * as ScreenOrientation from "expo-screen-orientation"
@@ -20,6 +21,7 @@ import {
   TouchableOpacity,
   View,
 } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 
 const TrialBalance = () => {
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false)
@@ -29,6 +31,7 @@ const TrialBalance = () => {
   const [screenWidth, setScreenWidth] = useState(Dimensions.get("window").width)
   const [trialBalanceData, setTrialBalanceData] = useState([])
   const [stockData, setStockData] = useState([]);
+  const { apiBaseUrl } = useAuth()
 
   const [error, setError] = useState(null)
 
@@ -84,8 +87,9 @@ const TrialBalance = () => {
     try {
       const formattedFromDate = formatDateForApi(fromDate)
       const formattedToDate = formatDateForApi(toDate)
+if (!apiBaseUrl) return
 
-      const url = `https://olm.genevathread.com/masterApi/GetTrialBalance?fromDate=${formattedFromDate}&toDate=${formattedToDate}`
+      const url = `${apiBaseUrl}/GetTrialBalance?fromDate=${formattedFromDate}&toDate=${formattedToDate}`
 
       console.log("Fetching trial balance from URL:", url)
 
@@ -201,6 +205,8 @@ const TrialBalance = () => {
     }, [trialBalanceData, searchQuery]);
 
 return (
+<SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+
   <View style={styles.container}>
      <View style={styles.header}>
   <View style={styles.headerRow}>
@@ -268,6 +274,7 @@ return (
           </View>
         </ScrollView>
      </AnimatedSidePanel>
+         <View style={[styles.contentArea, { marginLeft: isSidePanelOpen ? screenWidth * 0.22 : 0 }]}>
 
       {isLoading ? (
         <View style={styles.loadingContainer}>
@@ -347,9 +354,11 @@ return (
 
       )}
     </View>
+    </View>
 
     <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
   </View>
+  </SafeAreaView>
 )
 
 }
@@ -397,11 +406,12 @@ searchWrapper: {
   marginLeft: 10,
 },
   
-  mainContent: {
-    flex: 1,
-      position: "relative",
-
-  },
+mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
   contentArea: {
     flex: 1,
     paddingHorizontal: 10,

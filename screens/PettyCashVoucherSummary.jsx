@@ -21,9 +21,9 @@ import {
   TouchableOpacity,
   View,
 } from "react-native"
+import { SafeAreaView } from "react-native-safe-area-context"
 import { useAuth } from "../context/AuthContext"
 
-const API_BASE_URL = "https://olm.genevathread.com/MasterApi"
 
 const PettyCashVoucherSummary = () => {
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false)
@@ -35,34 +35,36 @@ const PettyCashVoucherSummary = () => {
   const [searchQuery, setSearchQuery] = useState("")
   const [screenWidth, setScreenWidth] = useState(Dimensions.get("window").width)
   const { selectedStone } = useAuth()
-
+  const { apiBaseUrl } = useAuth()
   const [selectedPettyCashAccount, setSelectedPettyCashAccount] = useState("")
   const [selectedPettyCashAccountName, setSelectedPettyCashAccountName] = useState("-- Select Petty Cash Account --")
   const [selectedWarehouse, setSelectedWarehouse] = useState("")
   const [selectedWarehouseName, setSelectedWarehouseName] = useState("-- Select Warehouse --")
-
-  useEffect(() => {
-    const lockOrientation = async () => {
-      try {
-        await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE)
-      } catch (error) {
-        console.error("Failed to lock orientation:", error)
-      }
+  
+useEffect(() => {
+  const lockOrientation = async () => {
+    try {
+      await ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE)
+    } catch (error) {
+      console.error("Failed to lock orientation:", error)
     }
-    lockOrientation()
+  }
+  lockOrientation()
 
-    const updateDimensions = () => {
-      setScreenWidth(Dimensions.get("window").width)
-    }
-    Dimensions.addEventListener("change", updateDimensions)
+  const updateDimensions = () => {
+    setScreenWidth(Dimensions.get("window").width)
+  }
 
-    fetchVoucherData()
+  const dimensionListener = Dimensions.addEventListener("change", updateDimensions)
 
-    return () => {
-      ScreenOrientation.unlockAsync()
-      Dimensions.removeEventListener("change", updateDimensions)
-    }
-  }, [])
+  fetchVoucherData()
+
+  return () => {
+    ScreenOrientation.unlockAsync()
+    dimensionListener.remove() // ✅ Use .remove() on the listener subscription
+  }
+}, [])
+
 
   const fetchVoucherData = async () => {
     setIsLoading(true)
@@ -77,9 +79,10 @@ const PettyCashVoucherSummary = () => {
         warehouseID: selectedWarehouse,
       })
 
-      const url = `${API_BASE_URL}/GetPettyCashVoucherTransactions?FromDate=${fromDateStr}&ToDate=${toDateStr}&PettyCashAccountID=${selectedPettyCashAccount || ""}&WarehouseID=${selectedWarehouse || ""}`
+      const url = `${apiBaseUrl}/GetPettyCashVoucherTransactions?FromDate=${fromDateStr}&ToDate=${toDateStr}&PettyCashAccountID=${selectedPettyCashAccount || ""}&WarehouseID=${selectedWarehouse || ""}`
 
       const response = await axios.get(url)
+      console.log(response)
 
       if (response.data && Array.isArray(response.data)) {
         setVoucherData(response.data)
@@ -87,6 +90,7 @@ const PettyCashVoucherSummary = () => {
         setVoucherData([])
       }
     } catch (error) {
+
       console.error("Error fetching voucher data:", error)
       Alert.alert("Error", "Failed to fetch voucher data. Please try again later.")
       setVoucherData([])
@@ -187,6 +191,8 @@ const PettyCashVoucherSummary = () => {
   }, [voucherData, searchQuery])
 
   return (
+<SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -215,7 +221,7 @@ const PettyCashVoucherSummary = () => {
 
               <CustomDropdown
                 label="Petty Cash Account:"
-                apiEndpoint={`${API_BASE_URL}/GetPettyCashChartOfAccountsWithAccountCodeNew`}
+                apiEndpoint={`${apiBaseUrl}/GetPettyCashChartOfAccountsWithAccountCodeNew`}
                 onSelect={setSelectedPettyCashAccount}
                 selectedValue={selectedPettyCashAccount}
                 displayKey="Title"
@@ -225,7 +231,7 @@ const PettyCashVoucherSummary = () => {
 
               <CustomDropdown
                 label="Warehouse:"
-                apiEndpoint={`${API_BASE_URL}/GetWarehouse`}
+                apiEndpoint={`${apiBaseUrl}/GetWarehouse`}
                 onSelect={setSelectedWarehouse}
                 selectedValue={selectedWarehouse}
                 displayKey="Name"
@@ -277,7 +283,14 @@ const PettyCashVoucherSummary = () => {
                         filteredVoucherData.map((item, index) => (
                           <View key={String(item.ID)} style={styles.tableRow}>
                             <Text style={[styles.cell, { width: 50, textAlign: "center" }]}>{String(index + 1)}</Text>
-                            <Text style={[styles.cell, { width: 100 }]}>{parseDotNetDate(item.EDate)}</Text>
+                           <Text style={[styles.cell, { width: 100 }]}>
+  {new Date(parseInt(item.EDate.match(/\d+/)[0], 10)).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  })}
+</Text>
+
                             <Text style={[styles.cell, { width: 180 }]} numberOfLines={1}>
                               {safeRender(item.PettyCashAccountTitle)}
                             </Text>
@@ -316,6 +329,7 @@ const PettyCashVoucherSummary = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
@@ -361,10 +375,12 @@ const styles = StyleSheet.create({
     width: 240,
     marginLeft: 10,
   },
-  mainContent: {
-    flex: 1,
-    position: "relative",
-  },
+ mainContent: {
+  flex: 1,
+  flexDirection: 'row',
+  position: 'relative', // Ensures proper stacking context
+  zIndex: 1, // Keeps this layer above the side panel only if needed
+},
   contentArea: {
     flex: 1,
     paddingHorizontal: 10,

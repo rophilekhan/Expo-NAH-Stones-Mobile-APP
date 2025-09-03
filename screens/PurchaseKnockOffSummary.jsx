@@ -1,21 +1,22 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  Dimensions,
-  ActivityIndicator,
-  Platform,
-} from "react-native"
-import { Ionicons, MaterialIcons } from "@expo/vector-icons"
-import DatePicker from 'react-native-date-picker'
 import SideMenu from "@/components/SideMenu"
-import { useAuth } from "../context/AuthContext"
+import { Ionicons, MaterialIcons } from "@expo/vector-icons"
 import * as ScreenOrientation from 'expo-screen-orientation'
+import React, { useEffect, useState } from "react"
+import {
+  ActivityIndicator,
+  Dimensions,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from "react-native"
+import DatePicker from 'react-native-date-picker'
+import { SafeAreaView } from "react-native-safe-area-context"
+import { useAuth } from "../context/AuthContext"
 
 const PurchaseKnockOffSummary = () => {
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false)
@@ -231,6 +232,8 @@ const PurchaseKnockOffSummary = () => {
   }
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+    
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerContent}>
@@ -416,6 +419,7 @@ const PurchaseKnockOffSummary = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 

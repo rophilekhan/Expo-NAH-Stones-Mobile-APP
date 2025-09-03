@@ -16,8 +16,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../context/AuthContext";
-
 const SalesSummary = () => {
   const [isSideMenuOpen, setIsSideMenuOpen] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
@@ -27,8 +27,9 @@ const SalesSummary = () => {
   const [searchQuery, setSearchQuery] = useState("") // New state for search query
   const [screenWidth, setScreenWidth] = useState(Dimensions.get("window").width)
   const { selectedStone } = useAuth()
+  const { apiBaseUrl } = useAuth()
 
-  const API_BASE_URL = "https://olm.genevathread.com/MasterApi"
+  const API_BASE_URL = apiBaseUrl
 
   useEffect(() => {
     const updateDimensions = () => {
@@ -192,6 +193,8 @@ const SalesSummary = () => {
   }, [salesData, searchQuery]);
 
   return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "black" }}>
+    
     <View style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerRow}>
@@ -308,6 +311,7 @@ const SalesSummary = () => {
 
       <SideMenu isOpen={isSideMenuOpen} onClose={handleToggleSideMenu} />
     </View>
+    </SafeAreaView>
   )
 }
 
